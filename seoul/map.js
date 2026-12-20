@@ -5,8 +5,6 @@ const worldRenderer=createWorld(canvas);
 const W = 1280, H = 720, FPS = 30;
 const slate = "#3d4961";
 const road = "#ddd9cf", pavement = "#eee9df", lawn = "#b9cc91", riverBlue = "#a7c9e3";
-const PI = Math.PI, tau = 2*PI;
-const mix = (a,b,t) => a+(b-a)*t;
 const seg = (t,a,b) => Math.max(0,Math.min(1,(t-a)/(b-a)));
 function rng(seed) {
   return () => ((seed = (Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -700,7 +698,6 @@ const riverIsland=[iso(-224,11),iso(-210,11),iso(-196,19),iso(-208,21),iso(-220,
 const bbox=p=>[Math.min(...p.map(v=>v[0])),Math.min(...p.map(v=>v[1])),
   Math.max(...p.map(v=>v[0])),Math.max(...p.map(v=>v[1]))];
 const over=(a,b)=>a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3];
-const turn=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
 const edges=p=>p.map((a,i)=>[a,p[(i+1)%p.length]]);
 const geom=foot=>({foot,box:bbox(foot),edges:edges(foot)});
 function cutsEdge(a,b){
