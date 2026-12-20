@@ -1,6 +1,6 @@
 # 서울 미니어처 표기 목록 / Building and landmark inventory
 
-[프레임 1495 검토 이미지](labeled-wide.png). 일반 모형은 간판에 지역명이 있어도 특정 실물 건물을 뜻하지 않습니다.
+[프레임 1495 검토 이미지 (잠실과 외곽 보강 전)](labeled-wide.png). 일반 모형은 간판에 지역명이 있어도 특정 실물 건물을 뜻하지 않습니다.
 
 ## A
 
@@ -112,6 +112,9 @@
 | 한국어 | English | 분류 / Status |
 | --- | --- | --- |
 | 서울올림픽주경기장 | Seoul Olympic Stadium | 실재 / Real |
+| 잠실야구장 | Jamsil Baseball Stadium | 실재 / Real |
+| 올림픽로 가로수와 체육시설 광장 | Olympic-ro tree line and sports-complex plaza | 실재 지형을 참고한 모형 / Schematic |
+| 잠실 아파트 단지 | Jamsil apartment blocks | 일반 모형 / Filler |
 | 잠실 (일반) | Jamsil shops | 일반 모형 / Filler |
 | 아파트 (일반) | Apartments | 일반 모형 / Filler |
 | 롯데월드타워 | Lotte World Tower | 실재 / Real |
@@ -127,12 +130,7 @@
 
 | 한국어 | English | 분류 / Status |
 | --- | --- | --- |
-| 한강 섬 | Han River islet | 일반 모형 / Filler |
-| 바깥 능선 | Outer ridge | 일반 모형 / Filler |
-| 숲 언덕 | Wooded hill | 일반 모형 / Filler |
-| 일반 빌딩 | Generic buildings | 일반 모형 / Filler |
-| 일반 빌딩 | Generic buildings | 일반 모형 / Filler |
-| 일반 빌딩 | Generic buildings | 일반 모형 / Filler |
-| 일반 빌딩 | Generic buildings | 일반 모형 / Filler |
-| 일반 빌딩 | Generic buildings | 일반 모형 / Filler |
-| 일반 빌딩 | Generic buildings | 일반 모형 / Filler |
+| 선유도공원 | Seonyudo Park | 실재 지형을 참고한 모형 / Schematic |
+| 도봉산 능선 | Dobongsan ridge | 실재 지형을 참고한 모형 / Schematic |
+| 관악산 숲 언덕 | Gwanaksan wooded slope | 실재 지형을 참고한 모형 / Schematic |
+| 테헤란로 업무지구 | Teheran-ro office cluster | 일반 모형 / Filler |

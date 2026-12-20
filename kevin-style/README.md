@@ -8,7 +8,8 @@ The Han follows a shared, stylized west-to-east course through the waterfront bo
 
 ## Comparisons
 
-- [Labeled 1495 review frame](comparisons/labeled-wide.png) · [Korean/English inventory](comparisons/LABELS.md). Labels are not part of the video.
+- [Labeled 1495 review frame (before the Jamsil and perimeter update)](comparisons/labeled-wide.png) · [Korean/English inventory](comparisons/LABELS.md). Labels are not part of the video.
+- [Jamsil sports complex before/after](comparisons/jamsil-fill-I.png) · [Four detached miniatures before/after](comparisons/perimeter-rebuild.png)
 - Boat continuity: `node render.mjs` checks the depth-tested boat ID pixels across adjacent frames within each shot, in addition to route legality.
 - Photo audit, matched before/after: [A](comparisons/rebuild-A.png) · [B](comparisons/rebuild-B.png) · [C](comparisons/rebuild-C.png) · [D](comparisons/rebuild-D.png) · [E](comparisons/rebuild-E.png) · [F](comparisons/rebuild-F.png) · [G](comparisons/rebuild-G.png) · [H](comparisons/rebuild-H.png) · [I](comparisons/rebuild-I.png) · [measurements and remaining simplifications](references/PROPORTIONS.md#landmark-photo-audit)
 - Wide-shot revisions: [matched before/after at native resolution](comparisons/wide-fixes-wide.png) · [Gyeongbokgung and Gwanghwamun Square](comparisons/wide-fixes-a.png) · [COEX](comparisons/wide-fixes-h.png)

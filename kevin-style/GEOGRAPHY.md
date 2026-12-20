@@ -45,6 +45,8 @@ The grid and camera axes are unchanged. The current composition supersedes the i
 | H · Gangnam / COEX | The [COEX outline](https://www.openstreetmap.org/way/74013220) supplies the main center perimeter. The [library](https://www.openstreetmap.org/way/837196099) is presented through an illustrative glazed cutaway. The [Trade Tower](https://www.openstreetmap.org/way/74056379) and [SM Town corner screen](https://www.openstreetmap.org/way/74056387) are spread apart for the wide shot; the screen shows an original K-pop stage graphic. |
 | I · Jamsil | [Seokchon Lake](https://www.openstreetmap.org/relation/9856886) is south of the tower and [Magic Island](https://www.openstreetmap.org/relation/9932996) sits in its west basin. Both basins are schematic; the stadium is compressed toward the northwest corner. |
 
+The Jamsil sports complex now pairs Seoul Olympic Stadium with Jamsil Baseball Stadium, just to the south in the illustration. The baseball bowl, entrance plaza, small parking row and Olympic-ro tree line read separately from the residential blocks. The apartment buildings are representative rather than individual surveyed towers.
+
 Box A's north–south axis is shifted west within the plate so the plaza clears the N Seoul Tower silhouette without moving either the tower or the camera. Geunjeongjeon again dominates Box A; the dedicated Bukchon landmark is omitted to make room.
 
 ## Han River

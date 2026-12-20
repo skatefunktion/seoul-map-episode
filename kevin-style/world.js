@@ -1343,6 +1343,24 @@ function meshLandmark(m,paint,k){
     }
     box(-10,2,11,2.3,1.27,1.63,"#c6b797");
     box(11,-4,9,2.25,1.29,1.73,"#c6b797");
+  }else if(paint===jamsilBaseball){
+    const oval=(w,d,z)=>worldEllipse(w,d,32).map(p=>[...p,z]);
+    const field=oval(27,26,.22), rim=oval(33,32,4.9);
+    const foundation=oval(32,31,0);
+    face(field,"#86a963",false);
+    for(let i=0;i<32;i++){
+      const j=(i+1)%32;
+      face([foundation[i],foundation[j],rim[j],rim[i]],i%2?"#b2a898":"#c5baaa",false);
+      const step=t=>[mix(field[i][0],rim[i][0],t),mix(field[i][1],rim[i][1],t),mix(.22,4.9,t)+.06];
+      const next=t=>[mix(field[j][0],rim[j][0],t),mix(field[j][1],rim[j][1],t),mix(.22,4.9,t)+.06];
+      for(let row=0;row<5;row++)
+        face([step(row/5),next(row/5),next((row+1)/5),step((row+1)/5)],
+          row%2?"#6e96a7":"#a5bdc1",false);
+    }
+    face([[-9,-1,.26],[-5,-6,.26],[0,-2,.26],[-4,3,.26]],"#cb8c61",false);
+    face([[-7.3,-1.1,.27],[-5,-4.1,.27],[-2,-2,.27],[-4.2,1,.27]],"#86a963",false);
+    for(const [x,y] of [[-9,-1],[-5,-6],[0,-2],[-4,3]])box(x,y,.53,.53,.26,.3,"#f5eed6");
+    box(1,15,10,1.1,4.8,6.3,"#4b5b64");
   }else if(paint===olympic){
     const r=(w,d,z)=>worldEllipse(w,d,32).map(p=>[...p,z]);
     const base=r(54,29,.1),outer=r(54,29,7),inner=r(32,14,.6);
@@ -1425,49 +1443,56 @@ function meshShoreBirds(mesh,d,style){
     return;
   }
 }
+const perimeterPatches=[
+  [-367,2,3100,115,"river"],
+  [2,-350,3101,104,"ridge"],
+  [-1,348,3102,126,"forest"],
+  [348,7,3103,108,"city"]
+];
 function meshPerimeter(mesh){
-  const patches=[
-    [-306,-4,3100,196,"river"],
-    [-3,-310,3101,181,"ridge"],
-    [3,309,3102,214,"forest"],
-    [309,6,3103,227,"city"]
-  ];
   const shape=[[-1,-.2],[-.81,-.62],[-.36,-.85],[.27,-.91],[.79,-.68],[1,-.31],
     [.90,.30],[.64,.69],[.12,.87],[-.51,.71],[-.88,.35]];
-  for(const [u,v,id,from,kind] of patches){
+  for(const [u,v,id,from,kind] of perimeterPatches){
     const m=model(mesh,(x,y,z)=>[x+u,y+v,z],{id,from,to:from+23});
-    const seed=rng(id), width=kind==="river"?45:35, depth=kind==="city"?30:34;
+    const seed=rng(id), width=kind==="river"?67:58, depth=kind==="city"?47:55;
     const ring=(rx,ry,z,dx=0,dy=0)=>shape.map(([x,y])=>[width*x*rx+dx,depth*y*ry+dy,z]);
     const base=ring(1,1,-.08);
     if(kind==="river"){
       meshPlan(m,base.map(([x,y])=>[x,y]),-.08,"#accde1");
-      for(const [x,y,w,d] of [[10,9,42,20],[16,4,33,16]]){
-        const island=m.shiftedModel(x,y);
-        meshPlan(island,shape.map(([a,b])=>[a*w/2,b*d/2]),.03+y*.012,"#9aac76");
+      const island=ring(.61,.50,.18,8,7).map(([x,y])=>[x,y]);
+      meshPlan(m,island,.19,"#a9b889",-.09);
+      m.box(8,7,62,2,.19,.26,"#e4d7b9");
+      m.box(1,17,27,8,.19,.26,"#83a777");
+      for(const [x,y] of [[-7,15],[1,17],[9,17]])m.box(x,y,4.5,3,.26,.35,"#adc7b7");
+      for(const [x,y,w,d,h] of [[-11,-1,13,7,4],[9,-2,18,8,6],[26,9,11,7,4]]){
+        m.box(x,y,w,d,.19,h,"#b5ada0");
+        m.box(x,y+d/2,w*.83,.18,h*.50,h*.80,"#709391");
+        m.box(x,y,w+1,d+1,h,h+.40,"#7c8980");
       }
-      for(let i=0;i<18;i++){
-        const x=(seed()-.5)*63,y=-12-seed()*12,w=2+seed()*3;
+      m.box(39,-1,33,2.8,.22,1.5,"#c5a585");
+      for(let x=26;x<=55;x+=4)m.box(x,.5,.3,.3,1.5,2.45,"#8f7864");
+      m.box(40,.5,31,.22,2.35,2.54,"#a2836b");
+      for(let i=0;i<24;i++){
+        const x=(seed()-.5)*78,y=-15-seed()*13,w=2+seed()*3;
         m.face([[x-w,y,.06],[x,y-.30,.06],[x+w,y-.11,.06],[x,y+.15,.06]],"#d8e7e8",false);
       }
-      const craft=m.shiftedModel(-16,-7);
-      meshBoat(craft,{type:"motorboat",length:10,widthBody:4,height:2.1});
-      for(let i=0;i<9;i++)meshTree(m.shiftedModel(-3+i*3,6+seed()*6,.19).scaledModel(.44),"willow",id+i,true);
-    }else if(kind==="city"){
-      meshPlan(m,base.map(([x,y])=>[x,y]),-.08,"#dfd7c8");
-      for(const [i,[x,y,w,d,h]] of [[-16,-9,10,10,24],[-1,-11,13,10,34],[15,-8,11,12,26],
-        [-14,9,9,11,12],[1,12,13,11,18],[17,10,10,10,14]].entries()){
-        const b=m.shiftedModel(x,y);
-        const t=["#b6bdb6","#a9bdc6","#c8c1ae","#ca9f88"][i%4];
-        b.box(0,0,w,d,0,h,t);
-        b.box(0,0,w*.91,d*.91,h-.1,h+1.1,"#c4c1b6");
-        for(let z=4;z<h-1;z+=3.6){
-          b.box(0,d/2+.032,w*.75,.06,z,z+.99,"#668595");
-          b.box(w/2+.034,0,.07,d*.72,z,z+.99,"#748c92");
-        }
+      for(let i=0;i<17;i++){
+        const x=-19+i*3.3,y=11+seed()*5;
+        if(x>-15&&x<14)continue;
+        meshTree(m.shiftedModel(x,y,.19).scaledModel(.5+seed()*.22),"willow",id+i,true);
       }
-      for(let i=0;i<6;i++)meshTree(m.shiftedModel(-24+8*i,20).scaledModel(.39),"zelkova",id+i,true);
+    }else if(kind==="city"){
+      meshPlan(m,base.map(([x,y])=>[x,y]),-.08,"#dfd7c8",-1.4);
+      m.box(0,0,88,9,-.07,.03,"#aaa7a4");
+      for(let x=-38;x<=38;x+=7)m.box(x,0,3.6,.27,.03,.04,"#f2ddae");
+      for(const [i,[x,y,w,d,h]] of [[-28,-17,14,13,20],[-7,-21,17,15,36],[16,-19,15,15,43],
+        [35,-13,13,11,28],[-28,14,18,12,13],[-5,19,15,14,23],[16,19,14,12,16],
+        [35,13,12,11,11]].entries()){
+        meshBuilding(m.shiftedModel(x,y),w,d,h,roofs[[2,9,2,8,7,4,2,0][i]],i%6,i===2?"테헤란로":"");
+      }
+      for(let i=0;i<9;i++)meshTree(m.shiftedModel(-36+9*i,8).scaledModel(.46),"zelkova",id+i,true);
     }else{
-      const ridge=kind==="ridge", height=ridge?24:14;
+      const ridge=kind==="ridge", height=ridge?35:24;
       const shoulders=ring(.72,.63,height*.32,1,-1).map(([x,y,z],i)=>[x,y,z+(i%3)*1.4]);
       const crown=ring(.29,.25,height,-6,-5).map(([x,y,z],i)=>[x,y,z-(i%4)*2.7]);
       for(const [a,b,palette] of [[base,shoulders,["#97aa78","#8da371","#a5b283"]],
@@ -1477,12 +1502,24 @@ function meshPerimeter(mesh){
           m.face([p,b[j],b[i]],palette[(i+1)%3],false);
         });
       }
-      crown.forEach((a,i)=>m.face([a,crown[(i+1)%crown.length],[-6,-5,height+3]],
-        ridge?"#bcb99f":"#a0b186",false));
+      const summit=[-6,-5,height+3];
+      crown.forEach((a,i)=>m.face([a,crown[(i+1)%crown.length],summit],ridge?"#bcb99f":"#a0b186",false));
       for(let i=0;i<base.length;i++){
-        const edge=base[i],middle=shoulders[i], t=.44+seed()*.39;
-        const pos=edge.map((x,j)=>mix(x,middle[j],t));
-        meshTree(m.shiftedModel(...pos).scaledModel(.39+seed()*.22),ridge?"pine":i%3?"pine":"zelkova",id+i,true);
+        const j=(i+1)%base.length;
+        for(let k=0;k<(ridge?3:4);k++){
+          const t=.17+seed()*.72, side=.13+k*.20;
+          const pos=base[i].map((x,a)=>mix(x,base[j][a],side)*(1-t)+shoulders[j][a]*t);
+          meshTree(m.shiftedModel(...pos).scaledModel(.50+seed()*.32),ridge?"pine":i%3?"pine":"zelkova",id+i*4+k,true);
+        }
+      }
+      const entry=base[7], shoulder=shoulders[7], edge=base[8];
+      const at=(a,b)=>entry.map((x,i)=>x*(1-a-b)+shoulder[i]*a+edge[i]*b+(i===2?.11:0));
+      m.face([at(.08,.08),at(.85,.05),at(.85,.14),at(.08,.19)],"#dac5a1",false);
+      if(!ridge){
+        const shelter=m.shiftedModel(...at(.28,.19));
+        shelter.box(0,0,5,4,0,3.7,"#c5ad86");
+        shelter.loft([worldRect(7,6).map(p=>[...p,3.7]),worldRect(1,1).map(p=>[...p,5.5])],
+          ["#6f5849","#7a5b47"],true);
       }
     }
   }
@@ -1537,6 +1574,18 @@ function worldMapMeshes(){
       for(const piece of hole?outsideWorldPolygon(panel,hole):[panel])worldFace(mesh,piece,color,{...style,outline});
     };
     if(scene.court)surface(plot(scene.court[0]+origin[0],scene.court[1]+origin[1],scene.court[2],scene.court[3]),.016,"#e7dbc4");
+    if(d.id===5){
+      const plaza=m=>plot(origin[0]+m[0],origin[1]+m[1],m[2],m[3]);
+      surface(plaza([...iso(-48,-37),29,62]),.018,"#d8cebe");
+      surface(plaza([...iso(-52,-60),28,14]),.024,"#9a9794",groundStyle,true);
+      for(let i=-11;i<=11;i+=3.7)
+        surface(plaza([...iso(-52+i,-62),.21,7]),.031,"#f0e7d3");
+      for(const [i,x] of [-58,-51,-43].entries()){
+        const [u,v]=unproject(origin);
+        const car=model(mesh,(a,b,z)=>[u+x+b,v-62+a,z+.038],groundStyle);
+        meshRoadVehicle(car,{...vehicle(i===0?"sedan":i===1?"suv":"hatch"),seed:i});
+      }
+    }
     for(const [a,b,w,depth] of scene.gardens??[]){
       const footprint=plot(a+origin[0],b+origin[1],w,depth);
       if(!footprint.some(q=>nearWater(q)))surface(footprint,.029,"#98a770",groundStyle,true);
@@ -1864,6 +1913,29 @@ function meshBoat(m,{type,length:L,widthBody:W,height:H,seed=0}){
 
 function worldMovers(actors,n,figureParts){
   const mesh=worldMesh();
+  for(const [u,v,id,from,kind] of perimeterPatches){
+    if(n<from+23||n<cuts[1])continue;
+    const m=model(mesh,(x,y,z)=>[x+u,y+v,z],{id});
+    const shuttle=(phase,length,period)=>{
+      const t=(n-from)/period+phase, f=t%1;
+      return [(f<.5?f*2:2-f*2)*length-length/2,f<.5?1:-1];
+    };
+    if(kind==="river"){
+      const [x,dir]=shuttle(0,54,414);
+      meshBoat(m.shiftedModel(x,-24,.04,dir===1?0:PI),vehicle("motorboat"));
+      for(let i=0;i<2;i++){
+        const [x,dir]=shuttle(.34*i,35,443);
+        meshPerson(m.shiftedModel(x+8,7,.28,-dir*PI/2),pedestrian.height,id+i,"walk",Math.sin(n*.25),dir);
+      }
+    }else if(kind==="city"){
+      const [x,dir]=shuttle(.4,70,350);
+      meshRoadVehicle(m.shiftedModel(x,dir>0?-2:2,.04,dir===1?0:PI),{...vehicle("taxi"),seed:1});
+      for(let i=0;i<3;i++){
+        const [x,dir]=shuttle(.23*i,58,515);
+        meshPerson(m.shiftedModel(x,5.7,.01,-dir*PI/2),pedestrian.height,id+i,"walk",Math.sin(n*.25),dir);
+      }
+    }
+  }
   if(n>=cuts[1])for(const cross of crossings){
     const open=crossingOpen(n,cross);
     for(const side of [-1,1]){

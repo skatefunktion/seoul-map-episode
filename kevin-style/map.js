@@ -70,6 +70,7 @@ const magicIsland=Symbol("magicIsland");
 const seokchonPonds=[[-11,2,38,23],[26,4,31,22]];
 const lotte=Symbol("lotte");
 const olympic=Symbol("olympic");
+const jamsilBaseball=Symbol("jamsilBaseball");
 const mountain=Symbol("mountain");
 const granite=Symbol("granite");
 const trailGate=Symbol("trailGate");
@@ -416,7 +417,8 @@ const districts=[
   ["남산",0,0,"#c5d2a1",[[mountain,namsanMountain.x,namsanMountain.y,namsanMountain.scale],
     [tower,summitX,summitY,namsanTowerScale,namsanPeak*namsanMountain.scale],
     [namdaemun,-62,-27,1.53],[pavilion,34,45,1.38],placed(sungnyemun,-26,44,1.02)]],
-  ["잠실",73,106,pavement,[[lotte,63,7,1.54],placed(magicIsland,9,19),placed(olympic,-26,-48,.76)]],
+  ["잠실",73,106,pavement,[[lotte,63,7,1.54],placed(magicIsland,9,19),placed(olympic,-26,-48,.76),
+    placed(jamsilBaseball,-48,-18)]],
   ["여의도",179,218,pavement,[[yeouido,-92,14,1.78],placed(assemblyHall,-32,-43,1.29)]],
   ["반포",98,139,lawn,[[picnic,-52,28,1.38],[floatingDeck,41,7,1.30]]],
   ["강남 · 코엑스",197,238,pavement,[placed(coex,0,-5)]]
@@ -467,6 +469,7 @@ const crowdBaseline=[
 const parkWalks={
   2:[[[-116,27],[-76,37],[-48,54],[-10,67]],[iso(49,-44),iso(49,-1)]],
   3:[[squarePoint(-15,0),squarePoint(-15,62)],[squarePoint(16,0),squarePoint(16,62)],[iso(19,-13),iso(19,54)]],
+  5:[[iso(-68,-41),iso(-68,-12),iso(-50,3),iso(-34,-6),iso(-28,9)]],
   6:[[[11,-16],[45,-23],[78,-13]],[[29,46],[42,52],[62,44]]],
   7:[[[-104,30],[-77,42],[-53,57],[-11,72]], [[-61,-18],[-46,-6],[-29,-8],[-8,-18]]]
 };
@@ -523,8 +526,10 @@ const scenes=[
   {
     court:[-6,24,60,46,"#e6e0d4"],
     path:[[-104,19],[-71,27],[-26,44],[13,49],[37,58]],
-    buildings:[[-72,-9,27,15,12,8,7,"잠실"],[-8,54,27,12,8,2,9,"백화점"],[-79,26,26,13,11,1,3,"놀이공원"],[-47,43,23,12,9,4,7,"아파트"],[-106,7,24,15,20,7,7,"아파트"],[25,51,19,11,8,3,6,"아이스크림"],[100,8,24,13,20,9,8,"호텔"]],
-    trees:[[-38,-14,1.1,2],[-19,47,1.25,0],[46,31,1.2,3],[-3,62,1.15,2],[12,64,.97,2],[26,62,1.08,2]],
+    buildings:[[-72,-9,27,15,12,8,7,"잠실"],[-8,54,27,12,8,2,9,"백화점"],[-79,26,26,13,11,1,3,"놀이공원"],[-47,43,23,12,9,4,7,"아파트"],[-106,7,24,15,20,7,7,"아파트"],[25,51,19,11,8,3,6,"아이스크림"],[100,8,24,13,20,9,8,"호텔"],
+      [...iso(7,-56),20,9,19,4,7,"잠실"],[...iso(7,-40),20,9,17,2,7,"잠실"]],
+    trees:[[-38,-14,1.1,2],[-19,47,1.25,0],[46,31,1.2,3],[-3,62,1.15,2],[12,64,.97,2],[26,62,1.08,2],
+      ...[-61,-48,-35,-22,-9].map((v,i)=>[...iso(-68,v),.68+i%2*.12,0])],
     carts:[[-12,53],[37,56],[-62,38]],
     props:[[-102,23,"stop"],[-34,56,"poster"],[7,62,"garden"],[72,32,"bench"],[15,-9,"garden"]]
   },
@@ -685,7 +690,7 @@ const landmarkVolumes=new Map([
   [magicIsland,[[15,12,31,-24,-7]]],
   [mountain,[[53,39,24,16,-10]]],[tower,[[6.4,6.4,7.8]]],
   [namdaemun,[[34,23,14]]],[pavilion,[[27,12,15,0,5]]],
-  [lotte,[[26,17,6,0,3]]],[olympic,[[54,29,7]]],[yeouido,[[32,20,6,0,4]]],
+  [lotte,[[26,17,6,0,3]]],[olympic,[[54,29,7]]],[jamsilBaseball,[[33,32,6.3]]],[yeouido,[[32,20,6,0,4]]],
   [picnic,[[11,6,8,-18,-4],[11,6,8,-2,4],[11,6,8,14,-4]]],
   [floatingDeck,[[21,18,24,-1,2],[14,12,9,-22,-8],[13,12,8,20,6]]],
   [coex,[[55,47,18,18,-9],[46,28,14,-20,9],[41,29,32,...iso(12,34)],
