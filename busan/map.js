@@ -71,7 +71,7 @@ function busanCheckGeometry(){
 
 function busanCheckMotion(){
   const counts={foot:0,road:0,bridge:0,boat:0};
-  let wraps=0;
+  let wraps=0,roadPairs=0;
   for(const {key,terrain,sea,routes,unit,bridgePath} of busanScene){
     for(const route of routes){
       const {category,length,widthBody,height}=route;
@@ -91,6 +91,11 @@ function busanCheckMotion(){
               Math.cos(heading-previous[3])>.97,`Boat discontinuity in ${key} (${route.type} at ${n})`);
             if(previousTime>(n/route.period+route.phase)%1)wraps++;
           }
+        }else if(category==="road"&&previous){
+          const step=Math.hypot(x-previous[0],y-previous[1]);
+          busanCheck(step<=3.1*route.roadLength/route.period+.25&&Math.cos(heading-previous[3])>0,
+            `Road vehicle discontinuity in ${key} (${route.type} at ${n})`);
+          roadPairs++;
         }else if(category==="foot"){
           busanCheck(z-(terrain(x,y)??Infinity)>.02,`Figure left land in ${key}`);
         }else if(category==="bridge"){
@@ -102,7 +107,8 @@ function busanCheckMotion(){
     }
   }
   busanCheck(wraps>10,"No repeat boat turns exercised");
-  return {frames:1560,counts,boatWraps:wraps};
+  busanCheck(roadPairs>0,"No road vehicle continuity samples");
+  return {frames:1560,counts,boatWraps:wraps,roadPairs};
 }
 
 function busanCheckBridgeReveal(){

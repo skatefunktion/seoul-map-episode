@@ -13,6 +13,28 @@ function busanOval(x,y,length,radius,heading,t){
   return [x+u*c-v*s,y+u*s+v*c,a+heading];
 }
 
+function busanRoadLoop(path,t){
+  const radius=.32,turnTime=.06,reach=.9/path.length;
+  const center=f=>{
+    const a=busanAt(path,f-reach),b=busanAt(path,f+reach),p=busanAt(path,f);
+    return [.5*p[0]+.25*(a[0]+b[0]),.5*p[1]+.25*(a[1]+b[1]),p[2],
+      Math.atan2(b[1]-a[1],b[0]-a[0])];
+  };
+  const edge=t<.25||t>.75?.12:.88;
+  const f=t<.25?t:t>.75?t-1:t-.5;
+  if(Math.abs(f)<=turnTime){
+    const [x,y,z,h]=center(edge),a=h+(edge===.88?PI/2:-PI/2)-(f+turnTime)*PI/(2*turnTime);
+    return [x+radius*Math.cos(a),y+radius*Math.sin(a),z,a-PI/2];
+  }
+  const straightTime=.5-2*turnTime;
+  const forward=t<.5,u=((t%.5)-turnTime)/straightTime;
+  const slope=Math.min(1,radius*PI*straightTime/(2*turnTime*.76*path.length));
+  const progress=mix(u*u*(3-2*u),u,slope);
+  const [x,y,z,h]=center(.12+.76*(forward?progress:1-progress));
+  const side=forward?radius:-radius;
+  return [x-Math.sin(h)*side,y+Math.cos(h)*side,z,h+(forward?0:PI)];
+}
+
 function busanActorRoutes(district){
   const {key,unit,terrain,sea,roadFollow,bridgePath,landmarks,buildings}=district;
   const rng=busanRandom(key.charCodeAt(0)*249);
@@ -33,13 +55,9 @@ function busanActorRoutes(district){
     separated.push([x,y]);
     const type=j%5===0?"bus":j%3===0?"taxi":"hatch";
     const meters=type==="bus"?[11.0,2.48,3.2]:[4.45,1.78,1.53];
-    const at=t=>{
-      const phase=(1-Math.cos(t*tau))*.5;
-      const pose=busanAt(path,.12+phase*.76,t<.5?.32:-.32);
-      if(t>=.5)pose[3]+=PI;
-      return pose;
-    };
+    const at=t=>busanRoadLoop(path,t);
     add("road",type,meters,t=>laneZ(at,false,t),330+j%7*30,rng());
+    routes.at(-1).roadLength=path.length;
   }
   if(bridgePath)for(const direction of [-1,1])for(let i=0;i<4;i++){
     const type=i===0?"bus":i===3?"taxi":"suv";
