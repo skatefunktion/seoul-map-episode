@@ -1,6 +1,6 @@
 # 서울 · Seoul in miniature
 
-[Watch the 52-second MP4](seoul-in-miniature.mp4), or run `python3 -m http.server 8000` from this directory and open [the canvas player](http://localhost:8000) in a browser. The player includes pause and frame seeking.
+[Watch the 52-second MP4](seoul-in-miniature.mp4), or run `python3 -m http.server 8000` from the repository root and open [the canvas player](http://localhost:8000/seoul/) in a browser. The player includes pause and frame seeking.
 
 Seoul assembles as nine isometric district boxes on cream paper. Namsan opens the episode; the other eight boxes fill in along a shared road grid, from traced footprints and structures to local color washes. Close-ups visit each area before the cut back to the full 3 × 3 map. See [the reference analysis](ANALYSIS.md) for frame timings and projection, and [the photo study](references/PROPORTIONS.md) for the landmark proportions. The Seoul artwork and score are original and drawn or generated in code; the photos are not rendered assets.
 
@@ -36,7 +36,7 @@ The script draws 1,560 frames at 1920 × 1080 using fixed increments of 1/30 sec
 
 Road, rail, bridge, water and walking routes share the isometric coordinates of the WebGL scene. The scene uses world-space triangle meshes and an orthographic depth buffer rather than ordering district images or masking actors with collision proxies. Building and prop models use flat face colors and edge strokes; Korean signs are rasterized in Gowun Dodum and placed on the mesh faces. The simulation tests each actor's footprint and height before advancing it; a blocked actor waits. Physical collision uses simplified volumes sampled at output frames, not swept collision between frames or a rigid-body simulation.
 
-The bundled Gowun Dodum Regular font is distributed under the [SIL Open Font License](OFL.txt). The animation has no external assets or runtime network dependencies.
+The bundled Gowun Dodum Regular font is distributed under the [SIL Open Font License](../engine/OFL.txt). The animation has no external assets or runtime network dependencies.
 
 Visible surfaces are composited with screen-space ink from the depth and normal buffers at 1080p. Roof tiles, painted timber, foliage highlights and granite strata are flat-color parts of the same meshes, not layers drawn over the scene.
 

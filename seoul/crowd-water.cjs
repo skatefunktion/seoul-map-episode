@@ -4,7 +4,7 @@ const {runInNewContext}=require("node:vm");
 
 const read=name=>readFileSync(join(__dirname,name),"utf8");
 const map=read("map.js").split("const exporting=")[0].replace("createWorld(canvas)","{}");
-runInNewContext(read("world.js")+map+`
+runInNewContext(read("../engine/world.js")+read("world.js")+map+`
   for(const d of districts){
     d.entries=tileEntries(d);
     d.surface=geom(shifted(ground,...d.center));
