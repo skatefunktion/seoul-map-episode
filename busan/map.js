@@ -25,9 +25,10 @@ function busanView(key,n){
 
 function busanDraw(n,{picking=false,key=busanVisit[busanCuts.findIndex(c=>c>n)-1],camera=busanView(key,n),preview=false}={}){
   const statics=n<65?busanMeshes.filter(([i])=>i===5):busanMeshes;
-  const movers=preview?worldMesh():busanMovers(busanScene,n,key);
-  if(key===null)busanPerimeterMotion(movers,busanOutskirts.routes,n);
-  busanRenderer.draw(statics,preview?busanPreviewMovers(busanScene,n,key,movers):movers,n,camera,picking);
+  const perimeter=worldMesh();
+  if(key===null)busanPerimeterMotion(perimeter,busanOutskirts.routes,n);
+  const movers=busanMovers(busanScene,n,key,perimeter.vertices,preview);
+  busanRenderer.draw(statics,movers,n,camera,picking);
   return camera;
 }
 
@@ -124,7 +125,11 @@ function busanCheckBridgeReveal(){
   const deck=district.mesh.triangles.filter(t=>t.id===bridge.id);
   const ready=Math.max(...deck.map(t=>t.to));
   const ids=new Set(district.routes.filter(r=>r.category==="bridge").map(r=>r.id));
-  const count=n=>new Set(busanMovers([district],n,"E").triangles.filter(t=>ids.has(t.id)).map(t=>t.id)).size;
+  const count=n=>{
+    const {vertices}=busanMovers([district],n,"E"),seen=new Set();
+    for(let i=15;i<vertices.length;i+=16)if(ids.has(vertices[i]))seen.add(vertices[i]);
+    return seen.size;
+  };
   for(let n=district.start;n<ready;n++)busanCheck(count(n)===0,`Bridge traffic before deck reveal at ${n}`);
   const traffic=count(ready);
   busanCheck(traffic>0,"Bridge traffic did not start when the deck finished revealing");
@@ -250,7 +255,10 @@ window.atlas=busanExport||busanLive?{
     busanData=data;
     busanRenderer=createWorld(busanCanvas);
     busanScene=Object.entries(data).map(([key,d],i)=>busanDistrict(key,d,i+1));
-    for(const d of busanScene)d.routes=busanActorRoutes(d);
+    for(const d of busanScene){
+      d.routes=busanActorRoutes(d);
+      for(const route of d.routes)busanMoverTemplate(route,busanLive);
+    }
     busanOutskirts=busanPerimeter();
     busanMeshes=busanScene.map((d,i)=>[i+1,d.mesh]);
     busanMeshes.push([0,busanOutskirts.mesh]);

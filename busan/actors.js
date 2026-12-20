@@ -174,12 +174,12 @@ function busanBoat(m,route){
   }
 }
 
-function busanPreviewActor(m,{type,category,length:l,widthBody:w,height:h,seed}){
+function busanPreviewActor(m,{type,category,length:l,widthBody:w,height:h,seed},stride){
   if(category==="foot"){
     m=m.asFigure();
     m.box(0,0,h*.23,h*.23,h*.77,h,"#d2ad89");
     m.box(0,0,h*.32,h*.28,h*.34,h*.76,["#b75c51","#6e9ba3","#cea66c"][seed%3]);
-    for(const s of [-1,1])m.box(0,s*h*.07,h*.12,h*.11,0,h*.37,"#5a6771");
+    for(const s of [-1,1])m.box(s*h*.15*stride,s*h*.07,h*.12,h*.11,0,h*.37,"#5a6771");
   }else if(category==="boat"){
     m.loft([[.77,0],[1,.30]].map(([k,z])=>[
       [-.48*l*k,-.44*w*k,z*h],[.24*l*k,-.48*w*k,z*h],[.49*l*k,0,z*h],
@@ -197,65 +197,70 @@ function busanPreviewActor(m,{type,category,length:l,widthBody:w,height:h,seed})
   }
 }
 
-const busanPreviewMeshes=new WeakMap();
-function busanPreviewMovers(scene,n,only,mesh){
+const busanMoverMeshes=[new WeakMap(),new WeakMap()];
+function busanMoverTemplate(route,preview){
+  const cache=busanMoverMeshes[Number(preview)];
+  if(cache.has(route))return cache.get(route);
+  const make=stride=>{
+    const mesh=worldMesh();
+    const m=model(mesh,(u,v,h)=>[u,v,h],{id:route.id});
+    if(preview)busanPreviewActor(m,route,stride);
+    else if(route.category==="foot"){
+      meshPerson(m.shiftedModel(0,0,0,-PI/2),route.height,route.seed,route.type,stride);
+    }else if(route.category==="boat"){
+      busanBoat(m,route);
+      const [l,w]=[route.length,route.widthBody];
+      for(const s of [-1,1]){
+        m.face([[-l*.49,s*w*.19,-.013],[-l*1.32,s*w*.78,-.013],[-l*1.04,s*w*.48,-.013]],"#c7dce0",false);
+      }
+    }else meshRoadVehicle(m,route);
+    return mesh.vertices;
+  };
+  const neutral=make(0);
+  const positions=source=>{
+    const result=new Float64Array(source.length/16*3);
+    for(let i=0,j=0;i<source.length;i+=16,j+=3){
+      result[j]=source[i];result[j+1]=source[i+1];result[j+2]=source[i+2];
+    }
+    return result;
+  };
+  const base=positions(neutral);
+  const delta=s=>positions(make(s)).map((p,i)=>p-base[i]);
+  const template={vertices:new Float32Array(neutral),base,
+    strides:route.category==="foot"?[delta(-1),delta(1)]:null};
+  cache.set(route,template);
+  return template;
+}
+
+function busanMovers(scene,n,only,extras=[],preview=false){
   const batches=[];
-  let size=mesh.vertices.length;
+  let size=extras.length;
   for(const district of scene){
     if(only&&district.key!==only)continue;
     for(const route of district.routes){
       if(!busanActorVisible(district,route,n))continue;
       const [x,y,z,a,visible=true]=busanMoverPose(route,n);
       if(!visible)continue;
-      let vertices=busanPreviewMeshes.get(route);
-      if(!vertices){
-        const local=worldMesh();
-        busanPreviewActor(model(local,(u,v,h)=>[u,v,h],{id:route.id}),route);
-        vertices=new Float32Array(local.vertices);
-        busanPreviewMeshes.set(route,vertices);
-      }
-      batches.push([district.origin[0]+x,district.origin[1]+y,z,a,vertices,
-        route.category==="foot"?route.height*.15*Math.sin(n*.28+route.seed):0]);
-      size+=vertices.length;
+      const template=busanMoverTemplate(route,preview);
+      const stride=template.strides?Math.sin(n*.28+route.seed):0;
+      batches.push([district.origin[0]+x,district.origin[1]+y,z,a,template,stride]);
+      size+=template.vertices.length;
     }
   }
   const packed=new Float32Array(size);
-  packed.set(mesh.vertices);
-  let at=mesh.vertices.length;
-  for(const [x,y,z,a,vertices,stride] of batches){
+  let at=0;
+  for(const [x,y,z,a,{vertices,base,strides},stride] of batches){
     packed.set(vertices,at);
-    const c=Math.cos(a),s=Math.sin(a),leg=12*3*16;
-    for(let i=0;i<vertices.length;i+=16){
-      const u=vertices[i]+(i>=2*leg?(i<3*leg?-stride:stride):0),v=vertices[i+1];
+    const c=Math.cos(a),s=Math.sin(a),t=Math.abs(stride);
+    const delta=strides?.[Number(stride>=0)];
+    for(let i=0,j=0;i<vertices.length;i+=16,j+=3){
+      const u=base[j]+(delta?delta[j]*t:0),v=base[j+1]+(delta?delta[j+1]*t:0);
       packed[at+i]=x+u*c-v*s;
       packed[at+i+1]=y+u*s+v*c;
-      packed[at+i+2]=z+vertices[i+2];
+      packed[at+i+2]=z+base[j+2]+(delta?delta[j+2]*t:0);
     }
     at+=vertices.length;
   }
+  packed.set(extras,at);
   return {vertices:packed};
-}
-
-function busanMovers(scene,n,only){
-  const mesh=worldMesh();
-  for(const district of scene){
-    if(only&&district.key!==only)continue;
-    for(const route of district.routes){
-      if(!busanActorVisible(district,route,n))continue;
-      const [x,y,z,a,visible=true]=busanMoverPose(route,n);
-      if(!visible)continue;
-      const m=model(mesh,(u,v,h)=>[district.origin[0]+x+u*Math.cos(a)-v*Math.sin(a),
-        district.origin[1]+y+u*Math.sin(a)+v*Math.cos(a),h+z],{id:route.id});
-      if(route.category==="foot"){
-        meshPerson(m.shiftedModel(0,0,0,-PI/2),route.height,route.seed,route.type,Math.sin(n*.28+route.seed));
-      }else if(route.category==="boat"){
-        busanBoat(m,route);
-        const [l,w]=[route.length,route.widthBody];
-        for(const s of [-1,1]){
-          m.face([[-l*.49,s*w*.19,-.013],[-l*1.32,s*w*.78,-.013],[-l*1.04,s*w*.48,-.013]],"#c7dce0",false);
-        }
-      }else meshRoadVehicle(m,route);
-    }
-  }
-  return mesh;
 }
