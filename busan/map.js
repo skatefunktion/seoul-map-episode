@@ -72,7 +72,7 @@ function busanCheckGeometry(){
 function busanCheckMotion(){
   const counts={foot:0,road:0,bridge:0,boat:0};
   let wraps=0,roadPairs=0;
-  for(const {key,terrain,sea,routes,unit,bridgePath} of busanScene){
+  for(const {key,terrain,sea,pavement,routes,unit,bridgePath} of busanScene){
     for(const route of routes){
       const {category,length,widthBody,height}=route;
       if(category==="foot")busanCheck(Math.abs(height/unit-1.72)<1e-8,`Figure scale in ${key}`);
@@ -91,11 +91,15 @@ function busanCheckMotion(){
               Math.cos(heading-previous[3])>.97,`Boat discontinuity in ${key} (${route.type} at ${n})`);
             if(previousTime>(n/route.period+route.phase)%1)wraps++;
           }
-        }else if(category==="road"&&previous){
-          const step=Math.hypot(x-previous[0],y-previous[1]);
-          busanCheck(step<=3.1*route.roadLength/route.period+.25&&Math.cos(heading-previous[3])>0,
-            `Road vehicle discontinuity in ${key} (${route.type} at ${n})`);
-          roadPairs++;
+        }else if(category==="road"){
+          busanCheck(busanOnPavement(pavement,pose,length,widthBody),
+            `Vehicle off pavement in ${key} (${route.type} at ${n})`);
+          if(previous){
+            const step=Math.hypot(x-previous[0],y-previous[1]);
+            busanCheck(step<=4*route.roadLength/route.period+.25&&Math.cos(heading-previous[3])>0,
+              `Road vehicle discontinuity in ${key} (${route.type} at ${n})`);
+            roadPairs++;
+          }
         }else if(category==="foot"){
           busanCheck(z-(terrain(x,y)??Infinity)>.02,`Figure left land in ${key}`);
         }else if(category==="bridge"){
@@ -108,6 +112,8 @@ function busanCheckMotion(){
   }
   busanCheck(wraps>10,"No repeat boat turns exercised");
   busanCheck(roadPairs>0,"No road vehicle continuity samples");
+  busanCheck(busanScene.find(d=>d.key==="A").routes.some(r=>r.category==="road"&&r.type==="bus"),
+    "Missing Geumjeongsan bus to check against pavement");
   return {frames:1560,counts,boatWraps:wraps,roadPairs};
 }
 

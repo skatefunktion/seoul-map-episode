@@ -186,7 +186,7 @@ function busanDistrict(key,data,ordinal){
         i%4?"#b1ccd2":"#d2e0db",false);
     }
   }
-  const roadFollow=[];
+  const roadFollow=[],pavedTriangles=[];
   const roadTraces=[];
   for(const [kind,bridge,path] of data.roads){
     if(key==="E"&&bridge&&kind==="trunk")continue;
@@ -201,15 +201,19 @@ function busanDistrict(key,data,ordinal){
         return [u,v,bridge?z:Math.max(z,(terrain(u,v)??0)+.12)];
       })];
       const clipped=clipWorldPolygon(quad,busanBoundary);
-      if(clipped.length>=3)m.face(clipped,bridge?"#aaa99f":kind==="tertiary"?"#e9e0d0":"#b4b0a7",false);
+      if(clipped.length>=3){
+        m.face(clipped,bridge?"#aaa99f":kind==="tertiary"?"#e9e0d0":"#b4b0a7",false);
+        for(let j=1;j<clipped.length-1;j++)pavedTriangles.push([clipped[0],clipped[j],clipped[j+1]]);
+      }
       if(width>=1.55&&l>2&&[a,b].every(p=>Math.max(Math.abs(p[0]),Math.abs(p[1]))<74))
         busanLine(m,[mix(a[0],b[0],.24),mix(a[1],b[1],.24),mix(a[2],b[2],.24)+.025],
           [mix(a[0],b[0],.63),mix(a[1],b[1],.63),mix(a[2],b[2],.63)+.025],.07,"#f3e6bd");
       roadTraces.push({a,b,dx,dy,l,width});
     }
     const p=busanPath(path);
-    if(p.length>12)roadFollow.push(p);
+    if(p.length>12)roadFollow.push({...p,width});
   }
+  const pavement=busanSurface(pavedTriangles);
   const nearRoad=(x,y,r)=>roadTraces.some(({a,dx,dy,l,width})=>{
     const t=Math.min(1,Math.max(0,((x-a[0])*dx+(y-a[1])*dy)/(l*l)));
     return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)<r+width/2;
@@ -346,7 +350,7 @@ function busanDistrict(key,data,ordinal){
       }
     }
   }
-  return {key,mesh,terrain,sea,unit,landmarks,buildings,roadFollow,bridgePath,bridgeReady,origin:[ou,ov],start};
+  return {key,mesh,terrain,sea,unit,landmarks,buildings,roadFollow,pavement,bridgePath,bridgeReady,origin:[ou,ov],start};
 }
 
 function busanNear(surface,x,y,r,predicate){

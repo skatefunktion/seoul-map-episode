@@ -13,30 +13,61 @@ function busanOval(x,y,length,radius,heading,t){
   return [x+u*c-v*s,y+u*s+v*c,a+heading];
 }
 
-function busanRoadLoop(path,t){
-  const radius=.32,turnTime=.06,reach=.9/path.length;
+function busanRoadLoop(path,from,to,radius,t){
+  const turnTime=.06,reach=.9/path.length;
   const center=f=>{
     const a=busanAt(path,f-reach),b=busanAt(path,f+reach),p=busanAt(path,f);
     return [.5*p[0]+.25*(a[0]+b[0]),.5*p[1]+.25*(a[1]+b[1]),p[2],
       Math.atan2(b[1]-a[1],b[0]-a[0])];
   };
-  const edge=t<.25||t>.75?.12:.88;
+  const atStart=t<.25||t>.75,edge=atStart?from:to;
   const f=t<.25?t:t>.75?t-1:t-.5;
   if(Math.abs(f)<=turnTime){
-    const [x,y,z,h]=center(edge),a=h+(edge===.88?PI/2:-PI/2)-(f+turnTime)*PI/(2*turnTime);
+    const [x,y,z,h]=center(edge),a=h+(atStart?-PI/2:PI/2)-(f+turnTime)*PI/(2*turnTime);
     return [x+radius*Math.cos(a),y+radius*Math.sin(a),z,a-PI/2];
   }
   const straightTime=.5-2*turnTime;
   const forward=t<.5,u=((t%.5)-turnTime)/straightTime;
-  const slope=Math.min(1,radius*PI*straightTime/(2*turnTime*.76*path.length));
+  const slope=Math.min(1,radius*PI*straightTime/(2*turnTime*(to-from)*path.length));
   const progress=mix(u*u*(3-2*u),u,slope);
-  const [x,y,z,h]=center(.12+.76*(forward?progress:1-progress));
+  const [x,y,z,h]=center(mix(from,to,forward?progress:1-progress));
   const side=forward?radius:-radius;
   return [x-Math.sin(h)*side,y+Math.cos(h)*side,z,h+(forward?0:PI)];
 }
 
+function busanOnPavement(pavement,[x,y,z,h],length,width){
+  const c=Math.cos(h),s=Math.sin(h);
+  for(const u of [-length/2,0,length/2])for(const v of [-width/2,0,width/2])
+    if(pavement(x+u*c-v*s,y+u*s+v*c)===null)return false;
+  return true;
+}
+
+function busanPavedLoop(path,pavement,length,width,period,phase){
+  const halfRoad=path.width/2-.025;
+  if(halfRoad<=length/2)return null;
+  const maxRadius=Math.min(.32,Math.sqrt(halfRoad**2-(length/2)**2)-width/2);
+  if(maxRadius<=0)return null;
+  const candidates=[[.12,.88]];
+  const parts=16;
+  for(let span=parts-1;span>=1&&span/parts*path.length>=Math.max(3,4*length);span--)
+    for(let i=0;i<=parts-span;i++)candidates.push([.05+.9*i/parts,.05+.9*(i+span)/parts]);
+  for(const scale of [1,.75,.5])for(const [from,to] of candidates){
+    const radius=maxRadius*scale;
+    const at=t=>busanRoadLoop(path,from,to,radius,t);
+    let safe=true;
+    for(let i=0;i<period*2;i++){
+      if(!busanOnPavement(pavement,at((i/(period*2)+phase)%1),length,width)){
+        safe=false;
+        break;
+      }
+    }
+    if(safe)return {at,length:(to-from)*path.length};
+  }
+  return null;
+}
+
 function busanActorRoutes(district){
-  const {key,unit,terrain,sea,roadFollow,bridgePath,landmarks,buildings}=district;
+  const {key,unit,terrain,sea,roadFollow,pavement,bridgePath,landmarks,buildings}=district;
   const rng=busanRandom(key.charCodeAt(0)*249);
   const routes=[];
   const add=(category,type,meters,at,period,phase)=>{
@@ -52,12 +83,14 @@ function busanActorRoutes(district){
   for(const [j,path] of [...roadFollow].sort((a,b)=>b.length-a.length).entries()){
     const [x,y]=busanAt(path,.48);
     if(separated.length>=5||separated.some(([u,v])=>Math.hypot(x-u,y-v)<16))continue;
-    separated.push([x,y]);
     const type=j%5===0?"bus":j%3===0?"taxi":"hatch";
     const meters=type==="bus"?[11.0,2.48,3.2]:[4.45,1.78,1.53];
-    const at=t=>busanRoadLoop(path,t);
-    add("road",type,meters,t=>laneZ(at,false,t),330+j%7*30,rng());
-    routes.at(-1).roadLength=path.length;
+    const period=330+j%7*30,phase=rng();
+    const loop=busanPavedLoop(path,pavement,meters[0]*unit,meters[1]*unit,period,phase);
+    if(!loop)continue;
+    separated.push([x,y]);
+    add("road",type,meters,t=>laneZ(loop.at,false,t),period,phase);
+    routes.at(-1).roadLength=loop.length;
   }
   if(bridgePath)for(const direction of [-1,1])for(let i=0;i<4;i++){
     const type=i===0?"bus":i===3?"taxi":"suv";
