@@ -128,19 +128,25 @@ try{
     "-c:v","libx264","-preset","fast","-crf","26","-pix_fmt","yuv420p",
     "-c:a","aac","-b:a","128k","-movflags","+faststart",stagedOutput
   ],{stdio:["pipe","ignore","inherit"]});
-  const finished=once(encoder,"close");
+  let inputEnded=false;
+  const finished=once(encoder,"close").then(([status,signal])=>{
+    if(status!==0||!inputEnded)
+      throw new Error(`FFmpeg exited with ${signal??`status ${status}`}${inputEnded?"":" before receiving all frames"}`);
+  });
   finished.catch(()=>{});
   encoder.stdin.on("error",()=>{});
   for(let i=0;i<totalFrames;i+=8){
-    const frames=await evaluate(`atlas.capture(${i},${Math.min(8,totalFrames-i)})`);
+    const frames=await Promise.race([evaluate(`atlas.capture(${i},${Math.min(8,totalFrames-i)})`),finished]);
     for(const frame of frames){
-      if(!encoder.stdin.write(Buffer.from(frame,"base64")))await once(encoder.stdin,"drain");
+      await new Promise((resolve,reject)=>{
+        encoder.stdin.write(Buffer.from(frame,"base64"),error=>error?reject(error):resolve());
+      });
     }
     if(i%240===0)console.log(`  frame ${i+frames.length}/${totalFrames}`);
   }
+  inputEnded=true;
   encoder.stdin.end();
-  const [status]=await finished;
-  if(status!==0)throw new Error(`FFmpeg exited with status ${status}`);
+  await finished;
   await rename(stagedOutput,output);
   console.log(output);
 }finally{
