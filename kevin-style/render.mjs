@@ -130,14 +130,22 @@ try{
     "-c:a","aac","-b:a","128k","-movflags","+faststart",stagedOutput
   ],{stdio:["pipe","ignore","inherit"]});
   let inputEnded=false;
+  let encoderError, rejectCapture;
   const finished=once(encoder,"close").then(([status,signal])=>{
     if(status!==0||!inputEnded)
       throw new Error(`FFmpeg exited with ${signal??`status ${status}`}${inputEnded?"":" before receiving all frames"}`);
   });
-  finished.catch(()=>{});
+  finished.catch(error=>{
+    encoderError=error;
+    rejectCapture?.(error);
+  });
   encoder.stdin.on("error",()=>{});
   for(let i=0;i<totalFrames;i+=8){
-    const frames=await Promise.race([evaluate(`atlas.capture(${i},${Math.min(8,totalFrames-i)})`),finished]);
+    if(encoderError)throw encoderError;
+    const frames=await new Promise((resolve,reject)=>{
+      rejectCapture=reject;
+      evaluate(`atlas.capture(${i},${Math.min(8,totalFrames-i)})`).then(resolve,reject);
+    }).finally(()=>{rejectCapture=undefined;});
     for(const frame of frames){
       await new Promise((resolve,reject)=>{
         encoder.stdin.write(Buffer.from(frame,"base64"),error=>error?reject(error):resolve());
