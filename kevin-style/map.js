@@ -816,10 +816,18 @@ const bridgeGeometry=bridges.map((span,index)=>{
   const piers=pierPositions.map(t=>({p:pointAt(span,t),w:featured?3.8:3.1,d:featured?4:3.2}));
   return {span,z,w,deck:ribbon(span,()=>w),piers,featured,seongsu};
 });
-const bridgeSolids=bridgeGeometry.flatMap(({piers,deck,z})=>[
-  ...piers.map(({p,w,d})=>worldVolume(plot(...p,w,d),z)),
-  worldVolume(deck,2,z-2)
-]);
+function bridgeSlabGeometry({piers,deck},boundary){
+  const clip=foot=>clipWorldPolygon(foot.map(p=>unproject(p)),boundary);
+  const deckFoot=clip(deck);
+  const pierFeet=deckFoot.length?piers.map(({p,w,d})=>clip(plot(...p,w,d))).filter(p=>p.length>=3):[];
+  return {deckFoot,pierFeet};
+}
+const bridgeSolids=bridgeGeometry.flatMap(bridge=>districts.flatMap(d=>{
+  const {deckFoot,pierFeet}=bridgeSlabGeometry(bridge,shifted(ground,...d.center).map(p=>unproject(p)));
+  const solids=pierFeet.map(foot=>worldVolume(foot.map(p=>iso(...p)),bridge.z));
+  if(deckFoot.length>=3)solids.push(worldVolume(deckFoot.map(p=>iso(...p)),2,bridge.z-2));
+  return solids;
+}));
 let collisionWorld, worldRoutes=[], worldFrames=[], crossings=[];
 const crossingPeriod=264, crossingStart=58, crossingEnd=180;
 const crossingClock=(n,cross)=>((n+cross.offset)%crossingPeriod+crossingPeriod)%crossingPeriod;
@@ -1163,6 +1171,16 @@ function checkMotion(){
   if(allowed(badBoat,{d:districts[6],kind:"boat"})||allowed(badCar,{kind:"road"})||
     allowed(badWalker,{d:district,kind:"foot",track:[[x-5,y],[x+5,y]],width:2})){
     throw new Error("World check accepted a boat on land, a car off the road, or a walker inside a solid");
+  }
+  const buses=worldRoutes.filter(r=>r.type==="bus"&&r.road.axis===90&&!r.road.vertical);
+  for(const route of buses){
+    let previous, crossed=false;
+    for(const actors of worldFrames){
+      const actor=actors.find(a=>a.route===route);
+      if(previous&&actor?.moving&&(previous.body.pos[0]+20)*(actor.body.pos[0]+20)<=0)crossed=true;
+      previous=actor;
+    }
+    if(!crossed)throw new Error(`Bus ${route.id} never crossed the bridge gap`);
   }
   return {frames:cuts.at(-1),counts};
 }

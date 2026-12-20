@@ -1623,14 +1623,12 @@ function worldMapMeshes(){
     surface(riverIsland,.17,"#91a975",waterStyle,true);
     const branch=curve([iso(-243,40),iso(-225,63),iso(-191,73),iso(-170,106)]);
     worldStrip(mesh,branch,3,.102,"#a7cbd2",slabWaterStyle,boundary);
-    for(const {piers,deck,z,featured,seongsu,span} of bridgeGeometry){
-      if(!clipWorldPolygon(deck.map(p=>unproject(p)),boundary).length)continue;
+    for(const bridge of bridgeGeometry){
+      const {deck,z,featured,seongsu,span}=bridge;
+      const {deckFoot:foot,pierFeet}=bridgeSlabGeometry(bridge,boundary);
+      if(!foot.length)continue;
       const style={...waterStyle,id:id++};
-      for(const {p,w,d:depth} of piers){
-        const foot=clipWorldPolygon(plot(...p,w,depth).map(q=>unproject(q)),boundary);
-        if(foot.length>=3)worldExtrude(mesh,foot,0,z,["#c8bdab","#a99e8e","#908879"],style);
-      }
-      const foot=clipWorldPolygon(deck.map(p=>unproject(p)),boundary);
+      for(const pier of pierFeet)worldExtrude(mesh,pier,0,z,["#c8bdab","#a99e8e","#908879"],style);
       if(foot.length>=3)worldExtrude(mesh,foot,z-2,z,["#ded3be","#a69a84","#9c8f7b"],style);
       if(featured&&foot.length>=3)worldExtrude(mesh,foot,1.8,2.7,["#c9c1ae","#aba18d","#aa9b87"],style);
       if(seongsu)for(const edge of [[deck[0],deck[1]],[deck[3],deck[2]]]){
