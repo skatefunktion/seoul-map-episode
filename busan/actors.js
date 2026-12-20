@@ -77,11 +77,12 @@ function busanActorRoutes(district){
     const type=j%5===0?"bus":j%3===0?"taxi":"hatch";
     const meters=type==="bus"?[11.0,2.48,3.2]:[4.45,1.78,1.53];
     const period=330+j%7*30,phase=rng();
-    const loop=busanPavedLoop(path,pavement,meters[0]*unit,meters[1]*unit,period,phase);
+    const loop=busanPavedLoop(path,pavement.get(path.roadId),meters[0]*unit,meters[1]*unit,period,phase);
     if(!loop)continue;
     separated.push([x,y]);
     add("road",type,meters,loop.at,period,phase);
     routes.at(-1).roadLength=loop.length;
+    routes.at(-1).roadId=path.roadId;
   }
   if(bridgePath)for(const direction of [-1,1])for(let i=0;i<4;i++){
     const type=i===0?"bus":i===3?"taxi":"suv";

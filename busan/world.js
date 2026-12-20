@@ -232,11 +232,11 @@ function busanDistrict(key,data,ordinal){
         i%4?"#b1ccd2":"#d2e0db",false);
     }
   }
-  const roadFollow=[],pavedTriangles=[];
+  const roadFollow=[],pavement=new Map();
   const roadTraces=[];
-  for(const [kind,bridge,path] of data.roads){
+  for(const [roadId,[kind,bridge,path]] of data.roads.entries()){
     if(key==="E"&&bridge&&kind==="trunk")continue;
-    const width=busanRoadWidth[kind];
+    const width=busanRoadWidth[kind],pavedTriangles=[];
     const tint=bridge?"#aaa99f":kind==="tertiary"?"#e9e0d0":"#b4b0a7";
     const pave=(m,polygon)=>{
       const clipped=clipWorldPolygon(polygon,busanBoundary);
@@ -269,9 +269,11 @@ function busanDistrict(key,data,ordinal){
       roadTraces.push({a,b,dx,dy,l,width});
     }
     const p=busanPath(path);
-    if(p.length>12)roadFollow.push({...p,width});
+    if(p.length>12){
+      roadFollow.push({...p,width,roadId});
+      pavement.set(roadId,busanPavement(pavedTriangles));
+    }
   }
-  const pavement=busanPavement(pavedTriangles);
   const nearRoad=(x,y,r)=>roadTraces.some(({a,dx,dy,l,width})=>{
     const t=Math.min(1,Math.max(0,((x-a[0])*dx+(y-a[1])*dy)/(l*l)));
     return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)<r+width/2;

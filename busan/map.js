@@ -92,7 +92,7 @@ function busanCheckMotion(){
             if(previousTime>(n/route.period+route.phase)%1)wraps++;
           }
         }else if(category==="road"){
-          const roadZ=pavement(pose,length,widthBody);
+          const roadZ=pavement.get(route.roadId)(pose,length,widthBody);
           busanCheck(roadZ!==null&&Math.abs(z-roadZ-busanPavementClearance)<1e-6,
             `Vehicle off or under pavement in ${key} (${route.type} at ${n})`);
           if(previous){
@@ -139,9 +139,11 @@ function busanCheckPavement(){
   const pose=[0,0,0,0];
   const intact=busanPavement([...strip(-1,.35),...strip(.35,1)]);
   const gap=busanPavement([...strip(-1,.3),...strip(.4,1)]);
+  const upper=busanPavement(strip(-1,1).map(tri=>tri.map(([x,y,z])=>[x,y,z+4])));
   busanCheck(Math.abs((intact(pose,2,2)??0)-3)<1e-9,"Pavement height is not the highest overlapping surface");
   busanCheck(gap(pose,2,2)===null,"Footprint crossing an internal pavement gap was accepted");
-  return {height:3,gapRejected:true};
+  busanCheck(Math.abs((upper(pose,2,2)??0)-7)<1e-9,"Stacked road did not retain its own height");
+  return {groundHeight:3,overpassHeight:7,gapRejected:true};
 }
 
 function busanCheckVisibility(){
