@@ -1,0 +1,64 @@
+# Seoul geography and linework audit
+
+**The previous map was not geographically reliable.** The landmark names were real, but the Han bent past the east side of Jamsil, Yeouido did not read as an island, and the relative positions of several districts were misleading.
+
+[Map comparison](comparisons/geography-overlay.png). Reference: [OpenStreetMap, Seoul](https://www.openstreetmap.org/#map=12/37.563/127.006) (© OpenStreetMap contributors; [license and attribution](https://www.openstreetmap.org/copyright)). Coordinates are WGS84 map pins, rounded to four decimals. They refer to the named subject (a summit, building, entrance, island center, or bridge midpoint), not an administrative boundary. Each coordinate links back to the map so the pin can be checked.
+
+## Districts and landmarks
+
+Read the grid before projection as **A B C** (north), **D E F**, **G H I** (south). On screen, grid east is down-right and grid south is down-left, so grid north is **up-right**, not straight up. `(u,v)` are the grid east/south axes. In-tile offsets below are logical **screen** coordinates `(x,y)` from the tile center to the landmark ground anchor, before camera zoom. This is a schematic with position-dependent compression, not a coordinate transform for navigation.
+
+| Subject | WGS84 latitude, longitude | Real relative position | Before → revised slot and placement |
+|---|---|---|---|
+| Baegundae, Bukhansan | [37.6587, 126.9773](https://www.openstreetmap.org/?mlat=37.6587&mlon=126.9773#map=16/37.6587/126.9773) | Far north; almost on the palace meridian | **A → B**, (6, −7). Kept north; moved out of the far west. The gap to the palace is compressed, and the summit still reads too far east of it. |
+| Dongdaemun Design Plaza | [37.5665, 127.0091](https://www.openstreetmap.org/?mlat=37.5665&mlon=127.0091#map=17/37.5665/127.0091) | East and slightly south of Gwangjang; north of the Han | **B → C**, (10, 13). DDP is east and south of the market within the tile; still too far east of Gangnam in the plate grid. |
+| Gwangjang Market | [37.5700, 126.9999](https://www.openstreetmap.org/?mlat=37.5700&mlon=126.9999#map=17/37.5700/126.9999) | West/northwest of DDP; east of the palace | **B → C**, (−61, −35). Preserves local ordering and shares the Dongdaemun plate for readability. |
+| Seoul Forest | [37.5444, 127.0374](https://www.openstreetmap.org/?mlat=37.5444&mlon=127.0374#map=16/37.5444/127.0374) | East/southeast of Namsan; north bank at Seongsu | **C → F**, (33, −23). Moved south of DDP and inland from the Seongsu bend. |
+| Geunjeongjeon, Gyeongbokgung | [37.5788, 126.9769](https://www.openstreetmap.org/?mlat=37.5788&mlon=126.9769#map=17/37.5788/126.9769) | Northwest of Namsan, north of the gate | **D → A**, (−20, −15). Moved north of downtown and west of DDP. |
+| Gwanghwamun | [37.5759, 126.9769](https://www.openstreetmap.org/?mlat=37.5759&mlon=126.9769#map=18/37.5759/126.9769) | Directly south of the hall on the same axis | **D → A**, (−67, 12). Aligned with the hall in projected ground coordinates. |
+| Bukchon (Hanok Village) | [37.5826, 126.9831](https://www.openstreetmap.org/?mlat=37.5826&mlon=126.9831#map=17/37.5826/126.9831) | Northeast of the hall | **D → A**, (53, −3). Moved to the northeast of the hall within the plate. |
+| N Seoul Tower, Namsan | [37.5512, 126.9882](https://www.openstreetmap.org/?mlat=37.5512&mlon=126.9882#map=17/37.5512/126.9882) | South of the palace and downtown markets; north of the Han | **E → E**, (−8, 9). Correct central role and bank retained. |
+| Namdaemun Market | [37.5593, 126.9777](https://www.openstreetmap.org/?mlat=37.5593&mlon=126.9777#map=17/37.5593/126.9777) | Northwest of N Seoul Tower | **E → E**, (−62, −27). Relocated from southwest of the tower to northwest. |
+| Lotte World Tower | [37.5126, 127.1025](https://www.openstreetmap.org/?mlat=37.5126&mlon=127.1025#map=17/37.5126/127.1025) | East/southeast of Olympic Stadium, south of the Han; east and slightly north of Gangnam | **F → I**, (63, 7). Put on the south bank and east of the stadium and Gangnam. |
+| Jamsil Olympic Stadium | [37.5159, 127.0735](https://www.openstreetmap.org/?mlat=37.5159&mlon=127.0735#map=17/37.5159/127.0735) | Northwest of Lotte World Tower; south bank | **F → I**, (5, −42). Preserves the west-to-east order and corrects the north/south order within Jamsil. |
+| 63 Building, Yeouido | [37.5198, 126.9402](https://www.openstreetmap.org/?mlat=37.5198&mlon=126.9402#map=17/37.5198/126.9402) | Westernmost featured building, on Yeouido south of the main channel | **G → D**, (−92, 14). Moved west and north of Banpo, between the main channel and the stylized Saetgang; island proportions are compressed. |
+| Banpo Bridge / Jamsu Bridge / Moonlight Rainbow Fountain | [37.5126, 126.9960](https://www.openstreetmap.org/?mlat=37.5126&mlon=126.9960#map=16/37.5126/126.9960) | East of Yeouido, west of Hannam; spans the Han | **H → G**, crossing at grid (−132, 147). West-to-east crossing order corrected; schematic remains too far west of Namsan. Fountain is mounted to the upper deck. |
+| Sebitseom | [37.5120, 126.9941](https://www.openstreetmap.org/?mlat=37.5120&mlon=126.9941#map=17/37.5120/126.9941) | Just west of Banpo Bridge, at the south edge of the Han | **H → G**, (41, 7). Placed upstream and at the south edge; offset exaggerated to separate the floating pavilions from the bridge. |
+| Banpo Hangang Park (south approach) | [37.5075, 126.9957](https://www.openstreetmap.org/?mlat=37.5075&mlon=126.9957#map=17/37.5075/126.9957) | South bank around Banpo's south approach | **H → G**, (−52, 28). Picnic scene is on the south bank but spans a wider area than its point pin. |
+| Gangnam Station (Exit 12) | [37.4981, 127.0281](https://www.openstreetmap.org/?mlat=37.4981&mlon=127.0281#map=18/37.4981/127.0281) | South of Banpo and Seoul Forest, west of Jamsil | **I → H**, (10, 26). Correct south bank and west of Jamsil. |
+
+The generic Bukhansan trail gate, Namsan pavilion, shops and vehicles do not model specific addresses. Their positions are decorative and are not survey pins.
+
+## Landmark readability pass
+
+The grid and camera axes are unchanged. The current composition supersedes the in-tile offsets in the original audit above. The real coordinates set the local ordering, with explicit compression so the buildings can be distinguished at the final camera distance.
+
+| Plate | Reference geometry and placement |
+|---|---|
+| A · Gyeongbokgung / Gwanghwamun Square | The palace, [gate](https://www.openstreetmap.org/way/170199440) and [square](https://www.openstreetmap.org/way/759569676) run north to south. The square mesh uses a simplified OSM perimeter, widened relative to length. [King Sejong](https://www.openstreetmap.org/node/3841809527) is north of [Admiral Yi](https://www.openstreetmap.org/node/2653074012), with the [Sejong Center](https://www.openstreetmap.org/way/223158436) and [Government Complex](https://www.openstreetmap.org/way/196076051) on the west. The road on each side is an illustration choice for legibility, not lane-by-lane mapping of the post-2022 street. |
+| B · Bukhansan | The same SRTM grid and ridge error limit remain. Reduced canopy density and softened ink reveal the beige granite; the minor joints and foliage placement are illustrative. |
+| C · Dongdaemun | [Heunginjimun](https://www.openstreetmap.org/way/320783808) is north of DDP. The illustrated gate is shifted toward the exposed east edge, with a curved defensive wall behind the two roof tiers. |
+| D · Yeouido | The [National Assembly](https://www.openstreetmap.org/way/270596342) stays north of 63 Building. Its position is shifted toward the visible side of the slab; the footprint and colonnade are simplified. |
+| E · Namsan / Namdaemun | [Sungnyemun](https://www.openstreetmap.org/way/1234871338) is set next to the market, moved toward the open side of Namsan to separate the gate from adjacent roofs. |
+| F · Seoul Forest / Seongsu | The [park lake outline](https://www.openstreetmap.org/way/154806809) is simplified; the [deer enclosure](https://www.openstreetmap.org/node/8382827250) sits to its southwest. [Seongsu Bridge](https://www.openstreetmap.org/?mlat=37.5375&mlon=127.0350#map=16/37.5375/127.0350) remains the fifth modeled crossing west to east; its warm truss distinguishes it from the other bridges. Red-brick shop and warehouse forms represent the district, not individual surveyed shopfronts. |
+| G · Banpo | Sebitseom's lower pontoons and pedestrian connectors are separate from the glazed pavilions. The fountain is on the upper Banpo deck and points into the Han; Jamsu stays below. |
+| H · Gangnam / COEX | The [COEX outline](https://www.openstreetmap.org/way/74013220) supplies the main center perimeter. The [library](https://www.openstreetmap.org/way/837196099) is presented through an illustrative glazed cutaway. The [Trade Tower](https://www.openstreetmap.org/way/74056379) and [SM Town corner screen](https://www.openstreetmap.org/way/74056387) are spread apart for the wide shot; the screen shows an original K-pop stage graphic. |
+| I · Jamsil | [Seokchon Lake](https://www.openstreetmap.org/relation/9856886) is south of the tower and [Magic Island](https://www.openstreetmap.org/relation/9932996) sits in its west basin. Both basins are schematic; the stadium is compressed toward the northwest corner. |
+
+The Jamsil sports complex now pairs Seoul Olympic Stadium with Jamsil Baseball Stadium, just to the south in the illustration. The baseball bowl, entrance plaza, small parking row and Olympic-ro tree line read separately from the residential blocks. The apartment buildings are representative rather than individual surveyed towers.
+
+Box A's north–south axis is shifted west within the plate so the plaza clears the N Seoul Tower silhouette without moving either the tower or the camera. Geunjeongjeon again dominates Box A; the dedicated Bukchon landmark is omitted to make room.
+
+## Han River
+
+- The previous S-shaped ribbon entered through the south/west row and ran north on the **east** side of Jamsil, missing the signed bank relationship. It stopped at slab edges, leaving cream gaps between districts.
+- The revised centerline is fitted schematically to the reference map: south-east past Bamseom and the north side of Yeouido, down toward the Yongsan/Banpo bend, then northeast toward Seongsu and east along the north side of the Jamsil complex before the far eastern turn. The Saetgang branch and Bamseom are drawn separately.
+- Selected bridges run west to east as [Mapo](https://en.wikipedia.org/wiki/Mapo_Bridge) (37.5336, 126.9364), [Hangang](https://en.wikipedia.org/wiki/Hangang_Bridge) (37.5159, 126.9578), Banpo/Jamsu (see above), [Hannam](https://en.wikipedia.org/wiki/Hannam_Bridge) (37.5273, 127.0129), [Seongsu](https://en.wikipedia.org/wiki/Seongsu_Bridge) (37.5375, 127.0350), [Yeongdong](https://en.wikipedia.org/wiki/Yeongdong_Bridge) (37.5299, 127.0571), and [Jamsil](https://en.wikipedia.org/wiki/Jamsil_Bridge) (37.5246, 127.0916); this is not a complete crossing inventory. They span local sections of the illustrated river. The blue ribbon keeps the same course across the atlas but is clipped at each slab edge rather than painted into the roads between slabs.
+- Opening Namsan and all cut frames remain in place; the close-up subjects still visit in the same order. The physical tiles now fill in a different spatial order because their locations changed.
+- Nine evenly spaced plates cannot simultaneously preserve all exact cardinal bearings, distance ratios, shore widths, or the spacing between adjacent downtown landmarks. The most visible remaining compromises are the lateral offsets for Bukhansan, DDP and Banpo and the simplified eastern Han.
+
+## Cleaner edges
+
+The previous projected tile sides were straight in the underlying coordinates. The irregular-looking edges had multiple sources: a sinusoidally perturbed color front during the reveal, roof/road marks offset from the material axis, overlapping light and dark slab strokes, and differing path joins depending on what Canvas drew immediately before. This is not a video stabilization or aspect-ratio problem. The revised art uses straight clipped fill fronts, explicit butt caps and miter joins for polygon and polyline strokes, one structural stroke at each slab boundary, aligned roof seams and curb/road edges, and separate thinner strokes for windows and materials. Deliberately curved shorelines, eaves and canopies remain curved.
+
+Native-resolution line and façade crops (not included in this public snapshot) show Seoul before and after alongside Tokyo; the wide comparison (not included in this public snapshot) shows the full map in context. The resulting style is still flatter and less detailed than the references: supporting buildings are illustrative, and the street scene does not replicate a real block or the originals' degree of detail.
