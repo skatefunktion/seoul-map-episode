@@ -1,9 +1,9 @@
 import {spawn} from "node:child_process";
 import {once} from "node:events";
-import {open, mkdtemp, rm, writeFile} from "node:fs/promises";
+import {open, mkdtemp, rename, rm, writeFile} from "node:fs/promises";
 import {createServer} from "node:http";
 import {tmpdir} from "node:os";
-import {join, resolve} from "node:path";
+import {basename, dirname, join, resolve} from "node:path";
 import {pipeline} from "node:stream/promises";
 import {fileURLToPath} from "node:url";
 import {score} from "./score.mjs";
@@ -69,7 +69,7 @@ function connect(chrome){
   };
 }
 
-let chrome, encoder;
+let chrome, encoder, outputTemp;
 try{
   server.listen(0,"127.0.0.1");
   await once(server,"listening");
@@ -120,11 +120,13 @@ try{
   console.log(`Deterministic seek check passed; encoding ${totalFrames} frames at ${fps} fps.`);
   const soundtrack=join(profile,"score.wav");
   await writeFile(soundtrack,score(totalFrames/fps));
+  outputTemp=await mkdtemp(join(dirname(output),".seoul-video-"));
+  const stagedOutput=join(outputTemp,basename(output));
   encoder=spawn(process.env.FFMPEG ?? "ffmpeg",[
     "-hide_banner","-loglevel","error","-y","-f","image2pipe","-framerate",String(fps),
     "-vcodec","mjpeg","-i","pipe:0","-i",soundtrack,"-map","0:v:0","-map","1:a:0",
     "-c:v","libx264","-preset","fast","-crf","26","-pix_fmt","yuv420p",
-    "-c:a","aac","-b:a","128k","-movflags","+faststart",output
+    "-c:a","aac","-b:a","128k","-movflags","+faststart",stagedOutput
   ],{stdio:["pipe","ignore","inherit"]});
   const finished=once(encoder,"close");
   finished.catch(()=>{});
@@ -139,6 +141,7 @@ try{
   encoder.stdin.end();
   const [status]=await finished;
   if(status!==0)throw new Error(`FFmpeg exited with status ${status}`);
+  await rename(stagedOutput,output);
   console.log(output);
 }finally{
   if(encoder?.exitCode===null)encoder.kill();
@@ -149,4 +152,5 @@ try{
   }
   server.close();
   await rm(profile,{recursive:true,force:true,maxRetries:3});
+  if(outputTemp)await rm(outputTemp,{recursive:true,force:true,maxRetries:3});
 }
