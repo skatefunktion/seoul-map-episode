@@ -195,13 +195,13 @@ function createWorld(canvas){
 function worldMesh(){
   return {vertices:[],triangles:[]};
 }
-function worldFace(mesh,points,tint,{id=1,from=-2,to=-1,outline=true,figure=false}={}){
+function worldFace(mesh,points,tint,{id=1,from=-2,to=-1,outline=true,figure=false,slabWater=false}={}){
   const rgb=typeof tint==="string"?[1,3,5].map(i=>parseInt(tint.slice(i,i+2),16)/255):tint;
   const xs=points.map(([u,v])=>u-v), left=Math.min(...xs), width=Math.max(.001,Math.max(...xs)-left);
   for(let i=1;i<points.length-1;i++){
     const outer=outline?[1,Number(i===points.length-2),Number(i===1)]:[0,0,0];
     const triangle=[points[0],points[i],points[i+1]];
-    mesh.triangles.push({points:triangle,id,to});
+    mesh.triangles.push({points:triangle,id,to,slabWater});
     triangle.forEach((p,j)=>mesh.vertices.push(...p,...rgb,Number(j===0),Number(j===1),Number(j===2),
       ...outer,from,to,(p[0]-p[1]-left)/width,figure?-id:id));
   }
@@ -1610,18 +1610,19 @@ function worldMapMeshes(){
       worldStrip(mesh,path,1.8,.084,"#ad7b65",shade,boundary,hole);
     }
     const waterStyle={id:id++,from:mix(from,to,.29),to:mix(from,to,.95)};
+    const slabWaterStyle={...waterStyle,slabWater:true};
     const N=river.length;
-    for(let i=0;i<N-1;i++)surface([water[i],water[i+1],water[2*N-2-i],water[2*N-1-i]],.10,riverBlue,waterStyle);
+    for(let i=0;i<N-1;i++)surface([water[i],water[i+1],water[2*N-2-i],water[2*N-1-i]],.10,riverBlue,slabWaterStyle);
     if(d.id===2||d.id===7)meshShoreBirds(mesh,d,{...waterStyle,id:id++});
     const rand=rng(420+d.id);
     for(const [x,y] of river){
       const a=x+(rand()-.5)*28,b=y+(rand()-.5)*28,len=2+rand()*8;
       if([[a-len,b],[a+len,b]].every(p=>inPoly(p,water)))
-        worldStrip(mesh,[[a-len,b],[a,b-.34],[a+len,b]],.27,.12,"#dce9ec",waterStyle,boundary);
+        worldStrip(mesh,[[a-len,b],[a,b-.34],[a+len,b]],.27,.12,"#dce9ec",slabWaterStyle,boundary);
     }
     surface(riverIsland,.17,"#91a975",waterStyle,true);
     const branch=curve([iso(-243,40),iso(-225,63),iso(-191,73),iso(-170,106)]);
-    worldStrip(mesh,branch,3,.102,"#a7cbd2",waterStyle,boundary);
+    worldStrip(mesh,branch,3,.102,"#a7cbd2",slabWaterStyle,boundary);
     for(const {piers,deck,z,featured,seongsu,span} of bridgeGeometry){
       if(!clipWorldPolygon(deck.map(p=>unproject(p)),boundary).length)continue;
       const style={...waterStyle,id:id++};
