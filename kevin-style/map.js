@@ -1089,8 +1089,9 @@ function prepareMovement(){
   const norm=Math.hypot(...direction);
   for(const sign of [-1,1]){
     const track=shifted(sign>0?bridge:[...bridge].reverse(),...iso(-direction[1]*sign*2/norm,direction[0]*sign*2/norm));
+    const travel=sign>0?{offset:.2,speed:.14,a:.15,b:.85,loop:true}:{speed:.024,a:.51,b:.89,oneWay:true};
     worldRoutes.push({kind:"bridge",d:districts[7],track,...vehicle(sign>0?"taxi":"suv"),z:8,
-      seed:sign>0?1:2,offset:.2,speed:.14,a:.15,b:.85,loop:true,road:{axis:unproject(bridge[0])[0],vertical:true}});
+      seed:sign>0?1:2,...travel,road:{axis:unproject(bridge[0])[0],vertical:true}});
   }
   worldRoutes.forEach((route,i)=>{route.id=4096+i;});
   compileMotion();
@@ -1118,14 +1119,15 @@ function compileMotion(){
         }else if(actor)state.actor={...actor,moving:false};
         continue;
       }
-      const progress=phase(state.progress+(route.speed??0)/FPS);
+      const advanced=state.progress+(route.speed??0)/FPS;
+      const progress=route.oneWay?Math.min(1,advanced):phase(advanced);
       if(route.loop&&!route.continuous&&!route.shuttle&&progress<state.progress&&state.progress<=1){
         state.actor=null;
         state.progress=progress;
         continue;
       }
-      const direction=route.loop||progress<.5?1:-1;
-      const t=route.loop?progress:(direction>0?progress:1-progress)*2;
+      const direction=route.oneWay||route.loop||progress<.5?1:-1;
+      const t=route.oneWay||route.loop?progress:(direction>0?progress:1-progress)*2;
       const body=route.fixed??(route.shuttle?boatShuttle(route,progress):poseOn(route.track,mix(route.a,route.b,t),route));
       if(direction<0&&route.align)body.angle+=PI;
       const junction=onGrid(route)&&junctions.find(j=>overlaps(body,j));
@@ -1135,7 +1137,7 @@ function compileMotion(){
       const clear=other=>other===state||!other.actor||
         (!solidHit(body,other.actor.body)&&(!entering||!onGrid(other.route)||!overlaps(other.actor.body,junction)));
       if(!yielding&&allowed(body,route)&&states.every(clear)){
-        state.actor={route,body,direction,moving:!route.fixed&&
+        state.actor={route,body,direction,moving:!route.fixed&&(!route.oneWay||progress!==state.progress)&&
           (!route.shuttle||!actor||dist(body.p,actor.body.p)>1e-6)};
         state.progress=progress;
       }else if(actor){
@@ -1424,6 +1426,20 @@ function checkOcclusion(){
   if(!visible||!hidden)throw new Error(`No visibility coverage: ${visible} visible, ${hidden} hidden`);
   return {frames:samples.length,visible,hidden};
 }
+function checkBanpoSuv(){
+  const route=worldRoutes.find(r=>r.kind==="bridge"&&r.type==="suv");
+  const shot=visit.indexOf(route.d.id), end=cuts[shot+1];
+  for(let n=cuts[shot];n<end;n++){
+    if(!poses(n,shot).some(a=>a.route===route))throw new Error(`Banpo SUV missing at frame ${n}`);
+  }
+  const pixels=[];
+  for(let n=end-4;n<end;n++){
+    drawWorld(n,shot,true);
+    pixels.push(worldRenderer.countId(route.id,[0,0,canvas.width,canvas.height]));
+  }
+  if(pixels.some(count=>count<8))throw new Error(`Banpo SUV not visible before cut: ${pixels}`);
+  return {frames:[end-4,end-1],pixels};
+}
 function checkFigureAppearance(){
   const zoom=tourFraming[8][0], frame=30, parts=new Map();
   const actors=Array.from({length:7},(_,seed)=>{
@@ -1501,7 +1517,7 @@ const exporting=new URLSearchParams(location.search).has("render");
 window.atlas={
   fps:FPS,totalFrames,
   checkMotion,checkOcclusion,checkDistrictActivity,checkCrowdSpread,checkFigureAppearance,towerRatios,checkDdp,checkNature,
-  checkSquareVisibility,checkMountainClearance,checkVehicles,checkBoatContinuity,
+  checkSquareVisibility,checkMountainClearance,checkVehicles,checkBoatContinuity,checkBanpoSuv,
   ready:document.fonts.load("28px Gowun","서울 광화문 광장시장 남대문시장 약국 떡집 꽃집 분식 서점 지하철").then(fonts=>{
     if(fonts.length!==1)throw new Error("Gowun Dodum did not load");
     prepare();

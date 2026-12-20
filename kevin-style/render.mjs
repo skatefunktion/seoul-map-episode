@@ -112,6 +112,7 @@ try{
   const physics=await evaluate("atlas.checkMotion()");
   console.log(`World check passed: ${physics.frames} frames; ${JSON.stringify(physics.counts)}`);
   console.log(`Vehicle scale and heading check passed: ${JSON.stringify(await evaluate("atlas.checkVehicles()"))}`);
+  console.log(`Banpo SUV continuity check passed: ${JSON.stringify(await evaluate("atlas.checkBanpoSuv()"))}`);
   console.log(`Boat continuity check passed: ${JSON.stringify(await evaluate("atlas.checkBoatContinuity()"))}`);
   console.log(`District activity check passed: ${JSON.stringify(await evaluate("atlas.checkDistrictActivity()"))}`);
   console.log(`Crowd spread check passed: ${JSON.stringify(await evaluate("atlas.checkCrowdSpread()"))}`);
