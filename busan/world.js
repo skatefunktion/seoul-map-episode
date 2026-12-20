@@ -31,6 +31,52 @@ function busanSurface(triangles){
   };
 }
 
+function busanPavement(triangles){
+  const cells=Array.from({length:256},()=>[]);
+  const cell=v=>Math.min(15,Math.max(0,Math.floor((v+77)/9.625)));
+  const bounds=points=>{
+    const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+    return [Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
+  };
+  const cellRange=function*([left,top,right,bottom]){
+    for(let y=cell(top);y<=cell(bottom);y++)for(let x=cell(left);x<=cell(right);x++)
+      yield cells[y*16+x];
+  };
+  const hasArea=points=>{
+    let area=0;
+    for(let i=1;i<points.length-1;i++)area+=turn(points[0],points[i],points[i+1]);
+    return Math.abs(area)>1e-9;
+  };
+  for(const source of triangles){
+    const area=turn(...source);
+    if(Math.abs(area)<1e-9)continue;
+    const tri=area>0?source:[source[0],source[2],source[1]];
+    const box=bounds(tri),item={tri,box,area:Math.abs(area)};
+    for(const list of cellRange(box))list.push(item);
+  }
+  return ([x,y,,heading],length,width)=>{
+    const c=Math.cos(heading),s=Math.sin(heading);
+    const footprint=worldRect(length,width).map(([u,v])=>[x+u*c-v*s,y+u*s+v*c]);
+    const box=bounds(footprint);
+    if(box.some(v=>Math.abs(v)>77))return null;
+    const candidates=new Set();
+    for(const list of cellRange(box))for(const item of list)candidates.add(item);
+    let uncovered=[footprint],height=-Infinity;
+    for(const {tri,box:[left,top,right,bottom],area} of candidates){
+      if(right<box[0]||bottom<box[1]||left>box[2]||top>box[3])continue;
+      const overlap=clipWorldPolygon(footprint,tri);
+      if(!hasArea(overlap))continue;
+      const [a,b,d]=tri;
+      for(const p of overlap){
+        const u=turn(b,d,p)/area,v=turn(d,a,p)/area;
+        height=Math.max(height,u*a[2]+v*b[2]+(1-u-v)*d[2]);
+      }
+      uncovered=uncovered.flatMap(piece=>outsideWorldPolygon(piece,tri).filter(hasArea));
+    }
+    return uncovered.length?null:height;
+  };
+}
+
 function busanLine(m,a,b,width,color){
   const [x,y,z]=a,[u,v,h]=b,l=Math.hypot(u-x,v-y);
   if(l<1e-5)return;
@@ -191,6 +237,14 @@ function busanDistrict(key,data,ordinal){
   for(const [kind,bridge,path] of data.roads){
     if(key==="E"&&bridge&&kind==="trunk")continue;
     const width=busanRoadWidth[kind];
+    const tint=bridge?"#aaa99f":kind==="tertiary"?"#e9e0d0":"#b4b0a7";
+    const pave=(m,polygon)=>{
+      const clipped=clipWorldPolygon(polygon,busanBoundary);
+      if(clipped.length<3)return;
+      m.face(clipped,tint,false);
+      for(let j=1;j<clipped.length-1;j++)pavedTriangles.push([clipped[0],clipped[j],clipped[j+1]]);
+    };
+    let previous;
     for(let i=1;i<path.length;i++){
       const a=path[i-1],b=path[i],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);
       if(l<.001)continue;
@@ -200,11 +254,15 @@ function busanDistrict(key,data,ordinal){
         const u=x+n[0]*s*width/2,v=y+n[1]*s*width/2;
         return [u,v,bridge?z:Math.max(z,(terrain(u,v)??0)+.12)];
       })];
-      const clipped=clipWorldPolygon(quad,busanBoundary);
-      if(clipped.length>=3){
-        m.face(clipped,bridge?"#aaa99f":kind==="tertiary"?"#e9e0d0":"#b4b0a7",false);
-        for(let j=1;j<clipped.length-1;j++)pavedTriangles.push([clipped[0],clipped[j],clipped[j+1]]);
+      pave(m,quad);
+      if(previous){
+        const bend=previous.dx*dy-previous.dy*dx;
+        if(Math.abs(bend)>1e-8){
+          const [x,y,z]=a,middle=[x,y,bridge?z:Math.max(z,(terrain(x,y)??0)+.12)];
+          pave(m,bend>0?[middle,previous.quad[2],quad[3]]:[middle,previous.quad[1],quad[0]]);
+        }
       }
+      previous={dx,dy,quad};
       if(width>=1.55&&l>2&&[a,b].every(p=>Math.max(Math.abs(p[0]),Math.abs(p[1]))<74))
         busanLine(m,[mix(a[0],b[0],.24),mix(a[1],b[1],.24),mix(a[2],b[2],.24)+.025],
           [mix(a[0],b[0],.63),mix(a[1],b[1],.63),mix(a[2],b[2],.63)+.025],.07,"#f3e6bd");
@@ -213,7 +271,7 @@ function busanDistrict(key,data,ordinal){
     const p=busanPath(path);
     if(p.length>12)roadFollow.push({...p,width});
   }
-  const pavement=busanSurface(pavedTriangles);
+  const pavement=busanPavement(pavedTriangles);
   const nearRoad=(x,y,r)=>roadTraces.some(({a,dx,dy,l,width})=>{
     const t=Math.min(1,Math.max(0,((x-a[0])*dx+(y-a[1])*dy)/(l*l)));
     return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)<r+width/2;

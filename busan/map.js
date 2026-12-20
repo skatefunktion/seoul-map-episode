@@ -92,8 +92,9 @@ function busanCheckMotion(){
             if(previousTime>(n/route.period+route.phase)%1)wraps++;
           }
         }else if(category==="road"){
-          busanCheck(busanOnPavement(pavement,pose,length,widthBody),
-            `Vehicle off pavement in ${key} (${route.type} at ${n})`);
+          const roadZ=pavement(pose,length,widthBody);
+          busanCheck(roadZ!==null&&Math.abs(z-roadZ-busanPavementClearance)<1e-6,
+            `Vehicle off or under pavement in ${key} (${route.type} at ${n})`);
           if(previous){
             const step=Math.hypot(x-previous[0],y-previous[1]);
             busanCheck(step<=4*route.roadLength/route.period+.25&&Math.cos(heading-previous[3])>0,
@@ -128,6 +129,19 @@ function busanCheckBridgeReveal(){
   const traffic=count(ready);
   busanCheck(traffic>0,"Bridge traffic did not start when the deck finished revealing");
   return {ready,traffic};
+}
+
+function busanCheckPavement(){
+  const strip=(left,right)=>{
+    const a=[left,-1,2+left],b=[right,-1,2+right],c=[right,1,2+right],d=[left,1,2+left];
+    return [[a,b,c],[a,c,d]];
+  };
+  const pose=[0,0,0,0];
+  const intact=busanPavement([...strip(-1,.35),...strip(.35,1)]);
+  const gap=busanPavement([...strip(-1,.3),...strip(.4,1)]);
+  busanCheck(Math.abs((intact(pose,2,2)??0)-3)<1e-9,"Pavement height is not the highest overlapping surface");
+  busanCheck(gap(pose,2,2)===null,"Footprint crossing an internal pavement gap was accepted");
+  return {height:3,gapRejected:true};
 }
 
 function busanCheckVisibility(){
@@ -249,7 +263,7 @@ window.atlas=busanExport||busanLive?{
   },
   checks:{
     geometry:busanCheckGeometry,motion:busanCheckMotion,visibility:busanCheckVisibility,
-    boatPixels:busanCheckBoatPixels,bridgeReveal:busanCheckBridgeReveal
+    boatPixels:busanCheckBoatPixels,bridgeReveal:busanCheckBridgeReveal,pavement:busanCheckPavement
   },
   review:{wide:busanLabeledWide,frame:busanReviewFrame}
 }:undefined;

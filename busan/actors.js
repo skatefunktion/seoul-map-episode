@@ -35,12 +35,7 @@ function busanRoadLoop(path,from,to,radius,t){
   return [x-Math.sin(h)*side,y+Math.cos(h)*side,z,h+(forward?0:PI)];
 }
 
-function busanOnPavement(pavement,[x,y,z,h],length,width){
-  const c=Math.cos(h),s=Math.sin(h);
-  for(const u of [-length/2,0,length/2])for(const v of [-width/2,0,width/2])
-    if(pavement(x+u*c-v*s,y+u*s+v*c)===null)return false;
-  return true;
-}
+const busanPavementClearance=.025;
 
 function busanPavedLoop(path,pavement,length,width,period,phase){
   const halfRoad=path.width/2-.025;
@@ -53,15 +48,15 @@ function busanPavedLoop(path,pavement,length,width,period,phase){
     for(let i=0;i<=parts-span;i++)candidates.push([.05+.9*i/parts,.05+.9*(i+span)/parts]);
   for(const scale of [1,.75,.5])for(const [from,to] of candidates){
     const radius=maxRadius*scale;
-    const at=t=>busanRoadLoop(path,from,to,radius,t);
-    let safe=true;
+    const poses=[];
     for(let i=0;i<period*2;i++){
-      if(!busanOnPavement(pavement,at((i/(period*2)+phase)%1),length,width)){
-        safe=false;
-        break;
-      }
+      const pose=busanRoadLoop(path,from,to,radius,(i/(period*2)+phase)%1);
+      const height=pavement(pose,length,width);
+      if(height===null)break;
+      pose[2]=height+busanPavementClearance;
+      poses.push(pose);
     }
-    if(safe)return {at,length:(to-from)*path.length};
+    if(poses.length===period*2)return {at:(_,frame)=>poses[2*(frame%period)],length:(to-from)*path.length};
   }
   return null;
 }
@@ -75,10 +70,6 @@ function busanActorRoutes(district){
     const [length,widthBody,height]=meters.map(v=>v*unit);
     routes.push({id,category,type,length,widthBody,height,at,period,phase,seed:id,livery:key==="E"?0:1});
   };
-  const laneZ=(at,bridge,frame)=>{
-    const [x,y,z,heading]=at(frame);
-    return [x,y,bridge?z+.035:Math.max(z,(terrain(x,y)??0)+.145),heading];
-  };
   const separated=[];
   for(const [j,path] of [...roadFollow].sort((a,b)=>b.length-a.length).entries()){
     const [x,y]=busanAt(path,.48);
@@ -89,7 +80,7 @@ function busanActorRoutes(district){
     const loop=busanPavedLoop(path,pavement,meters[0]*unit,meters[1]*unit,period,phase);
     if(!loop)continue;
     separated.push([x,y]);
-    add("road",type,meters,t=>laneZ(loop.at,false,t),period,phase);
+    add("road",type,meters,loop.at,period,phase);
     routes.at(-1).roadLength=loop.length;
   }
   if(bridgePath)for(const direction of [-1,1])for(let i=0;i<4;i++){
@@ -152,7 +143,7 @@ function busanActorRoutes(district){
 }
 
 function busanMoverPose(route,frame){
-  return route.at((frame/route.period+route.phase)%1);
+  return route.at((frame/route.period+route.phase)%1,frame);
 }
 
 function busanActorVisible(district,route,n){
