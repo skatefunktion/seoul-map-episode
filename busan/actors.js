@@ -127,6 +127,67 @@ function busanBoat(m,route){
   }
 }
 
+function busanPreviewActor(m,{type,category,length:l,widthBody:w,height:h,seed}){
+  if(category==="foot"){
+    m=m.asFigure();
+    m.box(0,0,h*.23,h*.23,h*.77,h,"#d2ad89");
+    m.box(0,0,h*.32,h*.28,h*.34,h*.76,["#b75c51","#6e9ba3","#cea66c"][seed%3]);
+    for(const s of [-1,1])m.box(0,s*h*.07,h*.12,h*.11,0,h*.37,"#5a6771");
+  }else if(category==="boat"){
+    m.loft([[.77,0],[1,.30]].map(([k,z])=>[
+      [-.48*l*k,-.44*w*k,z*h],[.24*l*k,-.48*w*k,z*h],[.49*l*k,0,z*h],
+      [.24*l*k,.48*w*k,z*h],[-.48*l*k,.44*w*k,z*h]
+    ]),["#5d8e9a","#d9dfd6"]);
+    if(type==="yacht"){
+      m.face([[-.36*l,0,.30*h],[0,0,.30*h],[0,0,h]],"#f3efdf");
+    }else m.box(-l*.13,0,l*.46,w*.69,h*.30,h,"#e4dfd0");
+  }else{
+    const bus=type==="bus";
+    const tint=bus?"#57844f":["#598092","#bdaca2","#c47460"][seed%3];
+    m.box(0,0,l,w,h*.13,h*(bus?1:.58),tint);
+    m.box(bus?0:-l*.08,0,l*(bus?.91:.48),w*.86,h*.55,h*.91,"#708995");
+    for(const x of [-l*.28,l*.28])m.box(x,0,l*.18,w,0,h*.22,"#3e4547");
+  }
+}
+
+const busanPreviewMeshes=new WeakMap();
+function busanPreviewMovers(scene,n,only,mesh){
+  const batches=[];
+  let size=mesh.vertices.length;
+  for(const district of scene){
+    if(only&&district.key!==only||n<district.start+46)continue;
+    for(const route of district.routes){
+      const [x,y,z,a,visible=true]=busanMoverPose(route,n);
+      if(!visible)continue;
+      let vertices=busanPreviewMeshes.get(route);
+      if(!vertices){
+        const local=worldMesh();
+        busanPreviewActor(model(local,(u,v,h)=>[u,v,h],{id:route.id}),route);
+        vertices=new Float32Array(local.vertices);
+        busanPreviewMeshes.set(route,vertices);
+      }
+      batches.push([district.origin[0]+x,district.origin[1]+y,z,a,vertices,
+        route.category==="foot"?route.height*.15*Math.sin(n*.28+route.seed):0]);
+      size+=vertices.length;
+    }
+  }
+  const packed=new Float32Array(size);
+  packed.set(mesh.vertices);
+  let at=mesh.vertices.length;
+  for(const [x,y,z,a,vertices,stride] of batches){
+    packed.set(vertices,at);
+    const c=Math.cos(a),s=Math.sin(a),leg=12*3*16;
+    for(let i=0;i<vertices.length;i+=16){
+      const u=vertices[i]+(i>=2*leg?(i<3*leg?-stride:stride):0),v=vertices[i+1];
+      packed[at+i]=x+u*c-v*s;
+      packed[at+i+1]=y+u*s+v*c;
+      packed[at+i+2]=z+vertices[i+2];
+    }
+    at+=vertices.length;
+  }
+  return {vertices:packed};
+}
+
 function busanMovers(scene,n,only){
   const mesh=worldMesh();
   for(const district of scene){

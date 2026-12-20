@@ -35,9 +35,9 @@ python3 -m http.server 8000
 node busan/render.mjs
 ```
 
-Open [localhost:8000/busan/](http://localhost:8000/busan/) for the silent scrub-and-play preview. The renderer needs Node.js 22+, Chrome or Chromium with WebGL 2, and FFmpeg with libx264. Before writing the MP4 it checks out-of-order assembly seeking, land/sea partitioning and slab bounds, terrain underneath building footprints, perimeter spacing, actor scale and positions on every frame, boat hull clearance and turn continuity, landmark visibility, depth occlusion, and adjacent-frame visible boat pixels.
+Open [localhost:8000/busan/](http://localhost:8000/busan/) to play the MP4, or [add `?live`](http://localhost:8000/busan/?live) to preview the WebGL scene while editing it. The renderer needs Node.js 22+, Chrome or Chromium with WebGL 2, and FFmpeg with libx264. Before writing the MP4 it checks out-of-order assembly seeking, land/sea partitioning and slab bounds, terrain underneath building footprints, perimeter spacing, actor scale and positions on every frame, boat hull clearance and turn continuity, landmark visibility, depth occlusion, and adjacent-frame visible boat pixels.
 
-The checked-in `geography.json` is sufficient for playback. To refresh the mesh data, install `numpy`, `osmium`, and `shapely>=2.1`, then supply the South Korea PBF and the N35E129 HGT ZIP listed in [the source credits](references/SOURCES.md):
+The checked-in `geography.json` is sufficient for the live preview and rendering. To refresh the mesh data, install `numpy`, `osmium`, and `shapely>=2.1`, then supply the South Korea PBF and the N35E129 HGT ZIP listed in [the source credits](references/SOURCES.md):
 
 ```sh
 python3 busan/prepare-geography.py SOUTH_KOREA.osm.pbf N35E129.hgt.zip busan/geography.json

@@ -8,6 +8,12 @@ const busanTour={
   F:[2.87,.64],G:[3.02,.62],H:[2.98,.62],I:[3.03,.60]
 };
 const busanCanvas=document.querySelector("#atlas");
+const busanMode=new URLSearchParams(location.search);
+const busanExport=busanMode.has("render"),busanLive=!busanExport&&busanMode.has("live");
+if(busanLive){
+  busanCanvas.width=960;
+  busanCanvas.height=540;
+}
 let busanRenderer,busanScene,busanMeshes,busanOutskirts,busanData;
 
 function busanView(key,n){
@@ -17,11 +23,11 @@ function busanView(key,n){
   return {x:640-x*zoom,y:720*cy-y*zoom,zoom};
 }
 
-function busanDraw(n,{picking=false,key=busanVisit[busanCuts.findIndex(c=>c>n)-1],camera=busanView(key,n)}={}){
+function busanDraw(n,{picking=false,key=busanVisit[busanCuts.findIndex(c=>c>n)-1],camera=busanView(key,n),preview=false}={}){
   const statics=n<65?busanMeshes.filter(([i])=>i===5):busanMeshes;
-  const movers=busanMovers(busanScene,n,key);
+  const movers=preview?worldMesh():busanMovers(busanScene,n,key);
   if(key===null)busanPerimeterMotion(movers,busanOutskirts.routes,n);
-  busanRenderer.draw(statics,movers,n,camera,picking);
+  busanRenderer.draw(statics,preview?busanPreviewMovers(busanScene,n,key,movers):movers,n,camera,picking);
   return camera;
 }
 
@@ -189,7 +195,8 @@ function busanReviewFrame(key){
   return {frame:n,positions,png:busanCanvas.toDataURL("image/png").split(",")[1]};
 }
 
-window.atlas={
+if(busanExport||busanLive)busanCanvas.hidden=false;
+window.atlas=busanExport||busanLive?{
   fps:busanFps,totalFrames:busanCuts.at(-1),
   ready:Promise.all([
     fetch("geography.json").then(response=>{
@@ -220,18 +227,17 @@ window.atlas={
     boatPixels:busanCheckBoatPixels
   },
   review:{wide:busanLabeledWide,frame:busanReviewFrame}
-};
+}:undefined;
 
-if(new URLSearchParams(location.search).has("render")){
-  document.querySelector("#controls").hidden=true;
-}else{
+if(busanLive){
+  document.querySelector("#controls").hidden=false;
   const play=document.querySelector("#play"),seek=document.querySelector("#seek"),clock=document.querySelector("#clock");
   seek.max=atlas.totalFrames-1;
   let playing=true,last=0,start=null;
   const stamp=n=>"0:"+String(Math.floor(n/busanFps)).padStart(2,"0");
   function display(n){
     last=n;seek.value=n;clock.value=stamp(n)+" / "+stamp(atlas.totalFrames);
-    busanDraw(n);
+    busanDraw(n,{preview:true});
   }
   function loop(ms){
     if(playing){
@@ -244,4 +250,8 @@ if(new URLSearchParams(location.search).has("render")){
   play.onclick=()=>{playing=!playing;start=null;play.textContent=playing?"Pause":"Play";};
   seek.oninput=()=>{start=null;display(Number(seek.value));};
   window.atlas.ready.then(()=>{display(0);requestAnimationFrame(loop);}).catch(error=>{clock.value=error.message;});
+}else if(!busanExport){
+  const video=document.querySelector("#episode");
+  video.src="busan-in-miniature.mp4";
+  video.hidden=false;
 }
