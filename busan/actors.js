@@ -104,6 +104,10 @@ function busanMoverPose(route,frame){
   return route.at((frame/route.period+route.phase)%1);
 }
 
+function busanActorVisible(district,route,n){
+  return n>=district.start+46&&(route.category!=="bridge"||n>=district.bridgeReady);
+}
+
 function busanBoat(m,route){
   if(route.type!=="yacht"&&route.type!=="fishing"){
     meshBoat(m,route);
@@ -155,8 +159,9 @@ function busanPreviewMovers(scene,n,only,mesh){
   const batches=[];
   let size=mesh.vertices.length;
   for(const district of scene){
-    if(only&&district.key!==only||n<district.start+46)continue;
+    if(only&&district.key!==only)continue;
     for(const route of district.routes){
+      if(!busanActorVisible(district,route,n))continue;
       const [x,y,z,a,visible=true]=busanMoverPose(route,n);
       if(!visible)continue;
       let vertices=busanPreviewMeshes.get(route);
@@ -191,8 +196,9 @@ function busanPreviewMovers(scene,n,only,mesh){
 function busanMovers(scene,n,only){
   const mesh=worldMesh();
   for(const district of scene){
-    if(only&&district.key!==only||n<district.start+46)continue;
+    if(only&&district.key!==only)continue;
     for(const route of district.routes){
+      if(!busanActorVisible(district,route,n))continue;
       const [x,y,z,a,visible=true]=busanMoverPose(route,n);
       if(!visible)continue;
       const m=model(mesh,(u,v,h)=>[district.origin[0]+x+u*Math.cos(a)-v*Math.sin(a),

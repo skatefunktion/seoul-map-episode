@@ -214,8 +214,9 @@ function busanDistrict(key,data,ordinal){
     const t=Math.min(1,Math.max(0,((x-a[0])*dx+(y-a[1])*dy)/(l*l)));
     return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)<r+width/2;
   });
+  const featureRevealEnd=75;
   const byFeature=(l,x,y,z,advance=0)=>model(mesh,(u,v,w)=>wpos([x+u,y+v,z+w]),
-    style(l.id,46+advance,75+advance));
+    style(l.id,46+advance,featureRevealEnd+advance));
   const buildings=[];
   const fixed=[];
   function founded(l,x,y,w,d,draw,advance=0){
@@ -229,10 +230,11 @@ function busanDistrict(key,data,ordinal){
     fixed.push([x,y,Math.hypot(w,d)*.50]);
     return true;
   }
-  let bridgePath;
+  let bridgePath,bridgeReady;
   for(const l of landmarks){
     const {x,y,r,type}=l;
     if(type==="bridge"){
+      bridgeReady=start+featureRevealEnd;
       bridgePath=busanBridge(byFeature(l,0,0,0),data.roads,terrain);
       const [u,v]=busanAt(bridgePath,.2);
       l.point=wpos([u,v,12]);
@@ -344,7 +346,7 @@ function busanDistrict(key,data,ordinal){
       }
     }
   }
-  return {key,mesh,terrain,sea,unit,landmarks,buildings,roadFollow,bridgePath,origin:[ou,ov],start};
+  return {key,mesh,terrain,sea,unit,landmarks,buildings,roadFollow,bridgePath,bridgeReady,origin:[ou,ov],start};
 }
 
 function busanNear(surface,x,y,r,predicate){

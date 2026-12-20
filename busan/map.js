@@ -105,6 +105,19 @@ function busanCheckMotion(){
   return {frames:1560,counts,boatWraps:wraps};
 }
 
+function busanCheckBridgeReveal(){
+  const district=busanScene.find(d=>d.key==="E");
+  const bridge=district.landmarks.find(l=>l.type==="bridge");
+  const deck=district.mesh.triangles.filter(t=>t.id===bridge.id);
+  const ready=Math.max(...deck.map(t=>t.to));
+  const ids=new Set(district.routes.filter(r=>r.category==="bridge").map(r=>r.id));
+  const count=n=>new Set(busanMovers([district],n,"E").triangles.filter(t=>ids.has(t.id)).map(t=>t.id)).size;
+  for(let n=district.start;n<ready;n++)busanCheck(count(n)===0,`Bridge traffic before deck reveal at ${n}`);
+  const traffic=count(ready);
+  busanCheck(traffic>0,"Bridge traffic did not start when the deck finished revealing");
+  return {ready,traffic};
+}
+
 function busanCheckVisibility(){
   const visible={};
   for(const d of busanScene){
@@ -224,7 +237,7 @@ window.atlas=busanExport||busanLive?{
   },
   checks:{
     geometry:busanCheckGeometry,motion:busanCheckMotion,visibility:busanCheckVisibility,
-    boatPixels:busanCheckBoatPixels
+    boatPixels:busanCheckBoatPixels,bridgeReveal:busanCheckBridgeReveal
   },
   review:{wide:busanLabeledWide,frame:busanReviewFrame}
 }:undefined;

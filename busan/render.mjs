@@ -26,7 +26,8 @@ async function check(evaluate){
       throw new Error(`Assembly frame ${n} changed after seeking`);
   console.log("Busan assembly seek check passed (frames 148–151).");
   for(const [name,fn] of [["Terrain, water and foundations","geometry"],["Actor scale and world motion","motion"],
-    ["Landmark visibility and depth occlusion","visibility"],["Visible boat continuity","boatPixels"]]){
+    ["Landmark visibility and depth occlusion","visibility"],["Visible boat continuity","boatPixels"],
+    ["Gwangan Bridge traffic reveal","bridgeReveal"]]){
     console.log(`${name} check passed: ${JSON.stringify(await evaluate(`atlas.checks.${fn}()`))}`);
   }
   if(process.env.BUSAN_REVIEW_DIR){
